@@ -1,70 +1,82 @@
 #!/usr/bin/env python3
-"""List connected serial ports and identify Arduino / ESP32 / IoT boards."""
+"""List serial ports and identify Arduino / ESP32 / IoT boards (Bluetooth ports ignored).
 
+Use --json for machine-readable output. Exit code 0 even when nothing is found;
+the last line always states the recommendation.
+"""
+
+from __future__ import annotations
+
+import argparse
 import json
-import subprocess
 import sys
+from pathlib import Path
 
-try:
-    import serial.tools.list_ports
-except ImportError:
-    print("ERROR: pyserial is not installed. Run: python -m pip install pyserial", file=sys.stderr)
-    sys.exit(1)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _common as C  # noqa: E402
 
-USB_HINTS = {
-    0x10C4: "Silicon Labs CP210x (ESP32/ESP8266)",
-    0x1A86: "WCH CH340/CH341/CH9102 (Arduino clone / ESP32)",
-    0x0403: "FTDI FT232 (Arduino / USB-UART)",
-    0x2341: "Arduino Official",
-    0x2A03: "Arduino.org",
-    0x303A: "Espressif Native USB (ESP32-S2/S3/C3/C6)",
-    0x2E8A: "Raspberry Pi Pico (RP2040/RP2350)",
-    0x0483: "STMicroelectronics (STM32 / ST-Link)",
-    0x16C0: "Teensy / V-USB",
-    0x239A: "Adafruit",
+FAMILY_NOTES = {
+    "esp": "ESP: auto-reset via RTS/DTR works; upload resets the chip.",
+    "avr": "AVR: DTR auto-reset; opening the port may reset the board.",
+    "native": "native USB: port re-enumerates on reset/upload (COM number may change).",
+    "stm32": "STM32 VCP: no line-based reset; upload via ST-Link/DFU per upload_protocol.",
+    "probe": "debug-probe VCP: check it is wired to the target's UART.",
+    "ambiguous": "USB-UART chip used by both Arduino clones and ESP boards: check platformio.ini.",
 }
 
 
-def is_bluetooth(port) -> bool:
-    desc = (port.description or "").lower()
-    hwid = (port.hwid or "").lower()
-    return "bluetooth" in desc or "bthenum" in hwid
-
-
 def main() -> int:
-    ports = list(serial.tools.list_ports.comports())
-    if not ports:
-        print("No serial ports found.")
+    C.configure_stdout()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--json", action="store_true", help="print JSON")
+    ap.add_argument("--all", action="store_true", help="also show Bluetooth/other ports")
+    args = ap.parse_args()
+
+    try:
+        ports = C.scan_ports()
+    except ImportError:
+        print("ERROR: pyserial missing. Run: python -m pip install pyserial", file=sys.stderr)
+        return 2
+
+    boards = C.board_candidates(ports)
+    problems = C.windows_driver_problems()
+    if args.json:
+        print(json.dumps({"boards": [p.to_dict() for p in boards],
+                          "ignored": [p.to_dict() for p in ports if p.score <= 0],
+                          "driver_problems": [{"name": d.name, "device_id": d.device_id,
+                                               "code": d.code, "hint": d.explain()}
+                                              for d in problems]}, indent=2))
         return 0
 
-    print(f"{'PORT':<8} {'TYPE':<12} {'VID:PID':<11} {'HINT / DESCRIPTION'}")
-    print("-" * 78)
-    usb_candidates = []
-    for p in sorted(ports, key=lambda x: x.device):
-        bt = is_bluetooth(p)
-        vid_pid = f"{p.vid:04X}:{p.pid:04X}" if p.vid and p.pid else "----:----"
-        if bt:
-            kind = "BLUETOOTH"
-            hint = f"[IGNORE] {p.description}"
-        elif p.vid in USB_HINTS:
-            kind = "MCU/USB"
-            hint = f"{USB_HINTS[p.vid]} | {p.description}"
-            usb_candidates.append(p.device)
-        elif p.vid is not None:
-            kind = "USB-SERIAL"
-            hint = p.description or "Unknown USB Serial"
-            usb_candidates.append(p.device)
-        else:
-            kind = "OTHER"
-            hint = p.description or "Unknown"
-        print(f"{p.device:<8} {kind:<12} {vid_pid:<11} {hint}")
-
-    print("-" * 78)
-    if usb_candidates:
-        print(f"Recommended USB board port(s): {', '.join(usb_candidates)}")
+    shown = ports if args.all else [p for p in ports if p.score > 0 or p.kind == "BLUETOOTH"]
+    if not shown:
+        print("No serial ports found.")
     else:
-        print("No USB microcontroller boards detected. Check USB cable (data-capable) and drivers.")
+        print(f"{'PORT':<14} {'TYPE':<11} {'VID:PID':<10} {'FAMILY':<10} HINT")
+        print("-" * 90)
+        for p in shown:
+            sn = f" sn={p.serial_number}" if p.serial_number and p.score > 0 else ""
+            print(f"{p.device:<14} {p.kind:<11} {p.vid_pid:<10} {p.family:<10} {p.hint}{sn}")
+        print("-" * 90)
 
+    for d in problems:
+        vp = f"{d.vid:04X}:{d.pid:04X}" if d.vid is not None else "----:----"
+        print(f"{'(no port)':<14} {'DRIVER!':<11} {vp:<10} {'':<10} {d.name} -> {d.explain()}")
+
+    if not boards and problems:
+        print("RESULT: a USB device is attached but has no working driver/port (see DRIVER! rows). "
+              "Ask the user to install the named driver or swap the cable; then re-run.")
+    elif not boards:
+        print("RESULT: no USB board detected. Ask the user to check: data-capable USB cable "
+              "(not charge-only), driver (CP210x/CH340), board powered, try another USB port. "
+              "Run setup_env.py for a full diagnosis.")
+    elif len(boards) == 1:
+        b = boards[0]
+        print(f"RESULT: one board -> {b.device} ({b.family}). {FAMILY_NOTES.get(b.family, '')}")
+    else:
+        print("RESULT: several board ports -> " + ", ".join(b.device for b in boards)
+              + ". Always pass --port / --upload-port explicitly. (An ESP32-S3 may expose two "
+                "ports: USB-UART bridge and native USB.)")
     return 0
 
 

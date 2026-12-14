@@ -1,57 +1,97 @@
 # arduino-iot-debug-skill
 
-Closed-loop firmware development, compilation, flashing, live serial monitoring, and hardware debugging skill for AI coding agents (**Antigravity**, **Claude Code**, **Cursor**, etc.) powered by **PlatformIO Core** and **Python (`pyserial`)**.
+Closed-loop firmware development and hardware-debugging skill for AI coding agents
+(**Claude Code**, **Antigravity**, **Cursor**, …) built on **PlatformIO Core** and **pyserial**.
 
-Supports **Arduino (Uno/Nano/Mega)**, **ESP32 / S3 / C3**, **ESP8266**, **STM32**, **RP2040**, and 1,000+ PlatformIO boards.
+Supports **Arduino (Uno/Nano/Mega/Leonardo)**, **ESP32 / S3 / C3 / C6**, **ESP8266**, **RP2040**,
+**STM32** and the rest of PlatformIO's boards.
 
-## Features
+## Why
+An agent cannot see the board. This skill gives it bounded, token-efficient tools that turn the
+serial console into reliable evidence, plus the domain knowledge to interpret it:
 
-* **Closed-Loop Debug Workflow (`SKILL.md`)**: Teaches AI agents to write firmware → compile (`pio run`) → flash (`pio run -t upload`) → capture live serial output → diagnose crashes/faults → fix and re-verify.
-* **Smart Board Detection (`scripts/list_boards.py`)**: Identifies USB-UART & native USB microcontrollers (CP210x, CH340, FTDI, Espressif USB, Arduino, Pico, ST-Link) while automatically ignoring virtual Bluetooth COM ports.
-* **Safe Serial Capture (`scripts/serial_capture.py`)**: Bounded-duration (`--duration`) or regex-triggered (`--until`) serial listener with hardware reset (`--reset`), command injection (`--send`), automatic crash/fault detection (`Guru Meditation`, `Backtrace`, `Brownout`, `Watchdog`, `Stack overflow`), and guaranteed COM port cleanup on exit.
-* **ESP32/ESP8266 Backtrace Decoder (`scripts/decode_backtrace.py`)**: Automatically resolves `Backtrace: 0x4...` addresses to exact `file:line` locations using PlatformIO's `addr2line` and `.pio/build/<env>/firmware.elf`.
-* **Hardware Safety & Templates (`references/`)**: ESP32/Arduino pinout safety rules (strapping, flash, ADC2+Wi-Fi, 3.3V/5V) and ready-to-use `platformio.ini` templates.
+* **One call per iteration** — `debug_cycle.py` builds, uploads, captures, analyses and decodes
+  crashes, printing a compact digest (errors, project warnings, RAM/flash usage, targeted hints)
+  instead of thousands of compiler lines. Exit codes tell the agent which layer failed.
+* **Fault classification with next steps** — panics, watchdogs, brownouts, boot loops (counted
+  from reset banners), ROM download mode, flash boot errors, heap/stack faults, garbled baud,
+  silence, I2C/Wi-Fi errors — each with a concrete hint.
+* **Accurate crash decoding** — last crash only, Xtensa / RISC-V / ESP8266 aware, ELF-vs-device
+  SHA check, project frames marked `<-- YOUR CODE`.
+* **Safe hardware handling** — board-aware reset (ESP RTS→EN, AVR DTR, none for native USB),
+  never opens at 1200 baud, waits for re-enumerating ports, refuses to guess between several
+  boards or envs, always releases the port.
+* **Environment setup** — `setup_env.py` diagnoses Python/pyserial/PlatformIO, USB driver
+  problems (Windows Device Manager codes), synced/long/non-ASCII paths, Linux dialout/udev/brltty,
+  disk space and missing toolchains; `--install` (user-space only) installs PlatformIO in its
+  own venv and prefetches toolchains so the first build doesn't time out.
+* **From-scratch development** — requirements interview, wiring table, `new_project.py`
+  scaffold (serial protocol `[BOOT] [INIT] [READY] [DATA] [MEM]`, command shell, pin map,
+  non-blocking Wi-Fi, git-ignored secrets), staged bring-up, and machine-checked acceptance
+  (`--expect`, `--check "temp=([-\d.]+) in 15..35"`, `--soak 300` with reboot/heap-leak detection).
+* **References** — symptom→cause tables, instrumentation snippets, pinout/electrical safety for
+  ESP32/S3/C3/ESP8266/Uno/Mega/Pico, `platformio.ini` templates (incl. ESP32 core 2.x vs 3.x).
 
-## Requirements
-
-* Python 3.10+
-* PlatformIO Core & `pyserial`:
-  ```bash
-  python -m pip install -U platformio pyserial
-  ```
-
-## Installation
-
-### Antigravity (Global Skill)
-Clone this repository into your global Antigravity skills folder:
-```bash
-git clone https://github.com/saboxx3/arduino-iot-debug-skill.git ~/.gemini/config/skills/arduino-iot-debug
+## Layout
+```
+SKILL.md                          agent instructions (workflow, rules, exit codes)
+scripts/setup_env.py              first-time setup: diagnose + user-space install/prefetch
+scripts/new_project.py            scaffold a debuggable PlatformIO project
+scripts/preflight.py              environment + project check in one call
+scripts/debug_cycle.py            build -> upload -> capture -> analyse -> decode
+scripts/serial_capture.py         bounded capture with fault analysis
+scripts/decode_backtrace.py       ESP32/ESP8266 crash decoder
+scripts/list_boards.py            board/port detection (--json)
+scripts/_common.py                shared helpers
+assets/project_template/          main.cpp / config.h / net.cpp templates
+references/project_development.md requirements, wiring, bring-up, acceptance
+references/environment_setup.md   per-OS setup, drivers, permissions, setup errors
+references/troubleshooting.md     symptom -> cause -> next step
+references/firmware_debug_patterns.md
+references/esp32_pinout_safety.md
+references/platformio_templates.md
+tests/test_offline.py             hardware-free tests (python -m unittest discover tests)
 ```
 
-On Windows PowerShell:
+## Requirements
+* Python 3.9+
+* Everything else: `python scripts/setup_env.py` (diagnose) then `--install` (pyserial,
+  PlatformIO venv, toolchain prefetch). Manual alternative: `python -m pip install -U platformio pyserial`.
+
+## Installation
+**Claude Code** (personal skill):
+```powershell
+git clone https://github.com/saboxx3/arduino-iot-debug-skill.git "$HOME\.claude\skills\arduino-iot-debug"
+```
+or per project into `.claude/skills/arduino-iot-debug`.
+
+**Antigravity**:
 ```powershell
 git clone https://github.com/saboxx3/arduino-iot-debug-skill.git "$HOME\.gemini\config\skills\arduino-iot-debug"
 ```
 
-### Other Agents (Claude Code / Cursor)
-Copy or clone this directory into your agent's `skills/arduino-iot-debug` folder (e.g. `.claude/skills/arduino-iot-debug` or `.agents/skills/arduino-iot-debug`).
+**Other agents**: copy the folder into the agent's skills directory.
 
-## Usage Examples
-
+## Usage
 ```powershell
-# 1. Detect connected USB boards
-python scripts/list_boards.py
-
-# 2. Capture 10s of boot logs after reset
-python scripts/serial_capture.py --port auto --duration 10 --reset --log serial.log
-
-# 3. Send a test command and wait for a response or crash
-python scripts/serial_capture.py --port auto --send "status" --until "OK|Guru Meditation" --duration 12
-
-# 4. Decode an ESP32 crash backtrace from captured logs
-python scripts/decode_backtrace.py --log serial.log
+python <skill>/scripts/new_project.py --board esp32dev --dir weather-station --wifi
+```
+Then from the PlatformIO project root:
+```powershell
+python <skill>/scripts/preflight.py
+python <skill>/scripts/debug_cycle.py --build-only
+python <skill>/scripts/debug_cycle.py --until "\[READY\]" --duration 15
+python <skill>/scripts/debug_cycle.py --no-upload --send status --until "\[STATUS\]"
+python <skill>/scripts/debug_cycle.py --soak 300 --expect "\[NET\] connected" --check "temp=([-\d.]+) in 15..35"
+python <skill>/scripts/serial_capture.py --port COM5 --reset --duration 10 --decode
+python <skill>/scripts/decode_backtrace.py
 ```
 
-## License
+## Tests
+```powershell
+python -m unittest discover -s tests -v
+```
+Runs without hardware (uses pyserial's `loop://` when pyserial is installed).
 
+## License
 MIT
