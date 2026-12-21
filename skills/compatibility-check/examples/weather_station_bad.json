@@ -1,0 +1,16 @@
+{
+  "board": "esp32dev",
+  "needs": ["wifi"],
+  "power": {"source": "usb", "max_ma": 500},
+  "parts": [
+    {"part": "bme280", "reason": "temp + humidity + pressure"},
+    {"part": "mpu6050", "reason": "tilt alarm"},
+    {"part": "ds3231", "reason": "time without network"},
+    {"part": "lcd1602_i2c", "reason": "local display"},
+    {"part": "hc_sr04", "reason": "water level"},
+    {"part": "relay_5v", "reason": "pump"},
+    {"part": "sg90", "reason": "vent flap"},
+    {"part": "soil_capacitive", "qty": 2, "reason": "two pots"}
+  ],
+  "pins": {"soil_capacitive#1.AOUT": 26, "hc_sr04.ECHO": "GPIO12"}
+}
