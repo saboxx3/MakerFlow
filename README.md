@@ -37,7 +37,7 @@ skills/arduino-iot-debug/         closed-loop firmware/debug skill (scripts, ref
 ## Installation
 **Claude Code (plugin, recommended):**
 ```
-/plugin marketplace add saboxx3/arduino-iot-debug-skill
+/plugin marketplace add saboxx3/agent-skill-for-makers
 /plugin install agent-skill-for-makers@saboxx3-maker
 ```
 
