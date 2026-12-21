@@ -360,7 +360,8 @@ class TestNewProject(unittest.TestCase):
             self.assertEqual(self.run_np("--board", "esp32dev", "--dir", "proj", "--wifi"), 0)
             p = d / "proj"
             for f in ("platformio.ini", "src/main.cpp", "src/net.cpp", "include/config.h",
-                      "include/net.h", "include/secrets.h", "include/secrets.h.example", ".gitignore"):
+                      "include/net.h", "include/secrets.h", "include/secrets.h.example", ".gitignore",
+                      "docs/MISMATCH_LOG.md"):
                 self.assertTrue((p / f).is_file(), f)
             for f in p.rglob("*"):
                 if f.is_file():
@@ -386,6 +387,16 @@ class TestNewProject(unittest.TestCase):
             self.assertEqual(self.run_np("--board", "mystery_board", "--dir", "m"), 2)
             self.assertEqual(self.run_np("--board", "mystery_board", "--platform", "atmelsam",
                                          "--dir", "m2"), 0)
+
+
+class TestDocs(unittest.TestCase):
+    def test_referenced_files_exist(self):
+        import re
+        text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        refs = set(re.findall(r"(?:references|assets)/[\w./-]+\.(?:md|h|cpp)", text))
+        self.assertIn("references/flow_rules.md", refs)
+        for ref in refs:
+            self.assertTrue((ROOT / ref).is_file(), ref)
 
 
 class TestEnvironment(unittest.TestCase):

@@ -37,6 +37,18 @@ root** (the folder with `platformio.ini`); they read `platformio.ini`, `src/` an
    credentials/SPIFFS), burning eFuses, `-t bootloader`/AVR fuses, disabling the brownout
    detector, OTA to a deployed device.
 
+## Keeping the maker in flow
+Rules shared by every skill in this tree: `references/flow_rules.md`. Read it at the start of
+any project or long debugging session. In short:
+- **Decide** what is reversible or checkable by you; **assume** cheap unknowns and log them as
+  `[ASSUME]`; **ask** (`[ASK USER]`, ≤ 3 questions, each with a default) only for physical
+  facts, damage risk, irreversible steps, credentials and requirement changes.
+- End every reply with one `Next / Expect / Tell me` block: one action, what to expect, what to report.
+- Move through gates (parts → wiring → power-up → stages 0–6); pass each with evidence and
+  print `[GATE <id>] <what> ✓ <evidence>`.
+- Log every mismatch (part↔part, part↔board, part↔library, plan↔evidence…) in the project's
+  `docs/MISMATCH_LOG.md`; open `HIGH` entries block the next gate. Read the log before asking.
+
 ## Environment setup (first time on a machine, or preflight FAIL)
 ```powershell
 python <SKILL>/scripts/setup_env.py                      # read-only diagnosis with [FIX] lines
@@ -101,7 +113,8 @@ Follow `references/project_development.md`. In short:
    `esp32_pinout_safety.md`, given to the user **before** they wire.
 3. **Scaffold:** `python <SKILL>/scripts/new_project.py --board <id> --dir <path> [--wifi] [--usb-cdc]`
    → ini, `main.cpp` with the serial protocol (`[BOOT] [INIT] [READY] [DATA] [MEM]`) and a
-   command shell, `config.h` pin map, optional non-blocking Wi-Fi + git-ignored `secrets.h`.
+   command shell, `config.h` pin map, `docs/MISMATCH_LOG.md`, optional non-blocking Wi-Fi +
+   git-ignored `secrets.h`.
 4. **Staged bring-up:** skeleton → bus scan → one part at a time → actuators → network → logic.
    One stage per cycle, each with its own pass criteria; never add two untested things at once.
 5. **Acceptance:** done only when one run passes every requirement:
@@ -124,6 +137,7 @@ every captured number in range (NaN fails); `--soak N` runs N s — any reboot o
 - Credentials only in `include/secrets.h` (git-ignored) — ask the user, never invent or commit them.
 
 ## References (load only what the current problem needs)
+- `references/flow_rules.md` — ask vs decide, next-step block, gates, mismatch log procedure.
 - `references/environment_setup.md` — setup order, agent-vs-user steps, Windows/Linux/macOS
   drivers and permissions, synced/long/non-ASCII paths, common setup errors.
 - `references/project_development.md` — requirements interview, wiring table, staged bring-up,

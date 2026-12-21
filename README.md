@@ -43,8 +43,9 @@ scripts/serial_capture.py         bounded capture with fault analysis
 scripts/decode_backtrace.py       ESP32/ESP8266 crash decoder
 scripts/list_boards.py            board/port detection (--json)
 scripts/_common.py                shared helpers
-assets/project_template/          main.cpp / config.h / net.cpp templates
+assets/project_template/          main.cpp / config.h / net.cpp / docs/MISMATCH_LOG.md templates
 references/project_development.md requirements, wiring, bring-up, acceptance
+references/flow_rules.md          ask vs decide, next-step block, gates, mismatch handling
 references/environment_setup.md   per-OS setup, drivers, permissions, setup errors
 references/troubleshooting.md     symptom -> cause -> next step
 references/firmware_debug_patterns.md
