@@ -28,8 +28,8 @@ This skill prevents that. It does three things:
 | Phase | Goal | Branch skill | Gate to leave the phase |
 |---|---|---|---|
 | P0 Idea | What the device must do, measurably | (this skill) | Numbered requirements, each with a check |
-| P1 Part selection | Exact board and part numbers | `part-selection` *(planned)* | Every requirement covered by a named part |
-| P2 Compatibility | Prove the parts work together | `compatibility-check` *(planned)* | Every row of the compatibility matrix is OK or has a fix |
+| P1 Part selection | Exact board and part numbers | `part-selection` | Every requirement covered by a named part |
+| P2 Compatibility | Prove the parts work together | `compatibility-check` | Every row of the compatibility matrix is OK or has a fix |
 | P3 Wiring | Pin map the maker can wire from | `wiring-plan` *(planned)* | Wiring table checked against pin safety, maker confirms wired |
 | P4 Firmware & debug | Code proven on real hardware | `arduino-iot-debug` | Power-up, bring-up stages 0–6, acceptance run passes every requirement |
 
@@ -137,7 +137,7 @@ of any project or long session. In short:
 - **Never claim a phase is done without its gate.** P4 in particular is done only when
   `arduino-iot-debug` reports a passing acceptance run.
 
-## Fallback checklists (until the branch skills exist)
+## Fallback checklists (when a branch skill is not installed)
 
 ### P1: Part selection
 For each requirement, pick one part and record in the file: exact part number and module

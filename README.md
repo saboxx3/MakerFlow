@@ -9,8 +9,8 @@ pin map that differs between the wiring and the code, a motor added after the po
 
 ```
 maker-project-router            root: finds the phase, keeps maker-project.md, guards the gates, flow rules
-├── part-selection              P1: exact boards and parts          (planned, fallback in router)
-├── compatibility-check         P2: levels, power, buses, libraries (planned, fallback in router)
+├── part-selection              P1: exact boards and parts
+├── compatibility-check         P2: levels, power, buses, libraries (check_parts.py)
 ├── wiring-plan                 P3: pin map the maker can wire from (planned, fallback in router)
 └── arduino-iot-debug           P4: power-up, build, flash, capture, debug, acceptance
 ```
@@ -31,6 +31,8 @@ entries with HIGH / MED / LOW severity where an open HIGH blocks the next gate.
 .claude-plugin/plugin.json        plugin manifest (agent-skill-for-makers)
 .claude-plugin/marketplace.json   lets this repo be added as a marketplace
 skills/maker-project-router/      root router skill, flow rules, project file template
+skills/part-selection/            phase 1: board and part choice, avoid list
+skills/compatibility-check/       phase 2: check_parts.py, parts/boards catalog, tests
 skills/arduino-iot-debug/         closed-loop firmware/debug skill (scripts, references, tests)
 ```
 
@@ -48,8 +50,8 @@ Phase 4.
 
 ## Tests
 ```
-cd skills/arduino-iot-debug
-python -m unittest discover -s tests -v
+python -m unittest discover -s skills/arduino-iot-debug/tests -v
+python -m unittest discover -s skills/compatibility-check/tests -v
 ```
 
 ## License
