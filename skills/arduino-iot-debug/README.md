@@ -59,7 +59,7 @@ tests/test_offline.py             hardware-free tests (python -m unittest discov
   PlatformIO venv, toolchain prefetch). Manual alternative: `python -m pip install -U platformio pyserial`.
 
 ## Installation
-This skill is the firmware/debug branch of the `maker-project-skills` plugin (see the
+This skill is the firmware/debug branch of the `agent-skill-for-makers` plugin (see the
 [repository README](../../README.md)). Installing the plugin is recommended. To install only
 this skill, copy `skills/arduino-iot-debug/` into your agent's skills directory, e.g.
 `~/.claude/skills/arduino-iot-debug` (Claude Code) or `~/.gemini/config/skills/arduino-iot-debug`

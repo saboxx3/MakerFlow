@@ -33,7 +33,7 @@ This skill prevents that. It does three things:
 | P3 Wiring | Pin map the maker can wire from | `wiring-plan` *(planned)* | Wiring table checked against pin safety, maker confirms wired |
 | P4 Firmware & debug | Code proven on real hardware | `arduino-iot-debug` | Power-up, bring-up stages 0–6, acceptance run passes every requirement |
 
-Installed as a plugin, the branch skills are named `maker-project-skills:<name>`.
+Installed as a plugin, the branch skills are named `agent-skill-for-makers:<name>`.
 If a planned branch skill is not installed, use the **fallback checklist** for that phase
 below. Do not skip the phase.
 

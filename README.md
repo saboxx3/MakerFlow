@@ -1,4 +1,4 @@
-# Maker project skills
+# Agent Skill for Makers
 
 A skill tree for AI coding agents (**Claude Code**, **Antigravity**, **Cursor**, …) that helps
 makers take a microcontroller project (Arduino, ESP32, ESP8266, RP2040, STM32) from an idea to a
@@ -28,7 +28,7 @@ entries with HIGH / MED / LOW severity where an open HIGH blocks the next gate.
 
 ## Layout
 ```
-.claude-plugin/plugin.json        plugin manifest (maker-project-skills)
+.claude-plugin/plugin.json        plugin manifest (agent-skill-for-makers)
 .claude-plugin/marketplace.json   lets this repo be added as a marketplace
 skills/maker-project-router/      root router skill, flow rules, project file template
 skills/arduino-iot-debug/         closed-loop firmware/debug skill (scripts, references, tests)
@@ -38,7 +38,7 @@ skills/arduino-iot-debug/         closed-loop firmware/debug skill (scripts, ref
 **Claude Code (plugin, recommended):**
 ```
 /plugin marketplace add saboxx3/arduino-iot-debug-skill
-/plugin install maker-project-skills@saboxx3-maker
+/plugin install agent-skill-for-makers@saboxx3-maker
 ```
 
 **Single skills / other agents:** copy each folder under `skills/` into the agent's skills
