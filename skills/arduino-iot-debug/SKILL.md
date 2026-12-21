@@ -17,6 +17,11 @@ You cannot see the board, LEDs or wiring. **Serial output is your only eye** —
 firmware print evidence, capture it with bounded tools, and ask the user about anything
 physical. Never claim "fixed" without a captured run that shows the expected behaviour.
 
+If the project folder has a `maker-project.md` (written by the `maker-project-router` skill),
+read it first: it holds the exact parts, the pin map and earlier decisions. When the evidence
+points at a part, power or wiring decision rather than code, follow that skill's
+"Walking back" table instead of patching around it in firmware.
+
 `<SKILL>` below = the directory containing this file. Run every script **from the project
 root** (the folder with `platformio.ini`); they read `platformio.ini`, `src/` and `.pio/`.
 

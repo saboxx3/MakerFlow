@@ -1,0 +1,9 @@
+{
+  "name": "maker-project-skills",
+  "version": "0.2.0",
+  "description": "Skill tree for building microcontroller projects from scratch: a router across part selection, compatibility, wiring and firmware/debug, with one shared project file so the phases never disagree.",
+  "author": { "name": "saboxx3" },
+  "repository": "https://github.com/saboxx3/arduino-iot-debug-skill",
+  "license": "MIT",
+  "keywords": ["arduino", "esp32", "platformio", "maker", "electronics", "debug"]
+}
