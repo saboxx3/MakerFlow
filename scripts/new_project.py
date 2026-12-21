@@ -144,6 +144,7 @@ def main() -> int:
         root / "platformio.ini": render_ini(args.board, spec, args.baud, args.usb_cdc),
         root / "src" / "main.cpp": render((TEMPLATE_DIR / "src" / "main.cpp").read_text(encoding="utf-8"), values),
         root / "include" / "config.h": render((TEMPLATE_DIR / "include" / "config.h").read_text(encoding="utf-8"), values),
+        root / "docs" / "MISMATCH_LOG.md": render((TEMPLATE_DIR / "docs" / "MISMATCH_LOG.md").read_text(encoding="utf-8"), values),
     }
     if args.wifi:
         files[root / "include" / "net.h"] = (TEMPLATE_DIR / "include" / "net.h").read_text(encoding="utf-8")
@@ -181,6 +182,7 @@ def main() -> int:
     if args.wifi:
         print("[TODO] Ask the user for Wi-Fi credentials and write them into include/secrets.h "
               "(git-ignored). Never put them in main.cpp or commit them.")
+    print("[INFO] docs/MISMATCH_LOG.md: checkpoints, parts, assumptions, mismatches (see references/flow_rules.md)")
     print("[NEXT] 1) fill the pin map in include/config.h (check esp32_pinout_safety.md)")
     print("[NEXT] 2) cd into the project; debug_cycle.py --build-only")
     print("[NEXT] 3) debug_cycle.py --until \"\\[READY\\]\"   (stage 0 of the bring-up plan)")
