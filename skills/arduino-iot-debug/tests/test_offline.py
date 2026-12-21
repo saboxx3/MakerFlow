@@ -360,8 +360,7 @@ class TestNewProject(unittest.TestCase):
             self.assertEqual(self.run_np("--board", "esp32dev", "--dir", "proj", "--wifi"), 0)
             p = d / "proj"
             for f in ("platformio.ini", "src/main.cpp", "src/net.cpp", "include/config.h",
-                      "include/net.h", "include/secrets.h", "include/secrets.h.example", ".gitignore",
-                      "docs/MISMATCH_LOG.md"):
+                      "include/net.h", "include/secrets.h", "include/secrets.h.example", ".gitignore"):
                 self.assertTrue((p / f).is_file(), f)
             for f in p.rglob("*"):
                 if f.is_file():
@@ -394,9 +393,9 @@ class TestDocs(unittest.TestCase):
         import re
         text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         refs = set(re.findall(r"(?:references|assets)/[\w./-]+\.(?:md|h|cpp)", text))
-        self.assertIn("references/flow_rules.md", refs)
+        router = ROOT.parent / "maker-project-router"   # flow rules live in the router skill
         for ref in refs:
-            self.assertTrue((ROOT / ref).is_file(), ref)
+            self.assertTrue((ROOT / ref).is_file() or (router / ref).is_file(), ref)
 
 
 class TestEnvironment(unittest.TestCase):

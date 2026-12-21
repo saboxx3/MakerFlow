@@ -4,14 +4,16 @@ Goal: keep the maker **building**, not reading or answering. The agent cannot se
 so it needs the maker's eyes and hands; spend them only where nothing else works, and always
 leave the maker with one clear thing to do next.
 
-These rules apply to every phase: idea → part choice → wiring → bring-up → debugging →
-acceptance. Skills in this repo link here instead of restating them.
+These rules apply to every phase of the tree (P0 Idea → P1 Parts → P2 Compatibility → P3 Wiring →
+P4 Firmware & debug, see the router's `SKILL.md`). Skills in this repo link here instead of
+restating them. Everything the rules say to "log" goes into the project's `maker-project.md`
+(template: `assets/maker-project.template.md` of the router skill).
 
 ## Contents
 1. Ask or decide
 2. How to ask
 3. The next-step block
-4. Bring-up checkpoints (gates)
+4. Checkpoints (gates)
 5. Mismatches: detect, log, resolve
 6. Anti-patterns
 
@@ -33,6 +35,7 @@ retry/backoff values, trying both I2C addresses of a part.
 
 **Assume** (examples): DevKit variant when only "ESP32" was said and the build doesn't depend on
 it, I2C address 0x76 vs 0x77, sensor read interval, "indoor" value ranges for acceptance checks.
+Log each one in the `Assumptions` table of `maker-project.md`.
 
 **Always ask** — never decide or assume:
 - Anything physical: what is wired where, what LEDs do, what powers the board and the loads,
@@ -56,7 +59,8 @@ capture, I2C scan), find it instead of asking.
 - **Multiple choice beats open text.** Offer 2–4 options the maker can answer with a number.
 - **Ask for observations, not diagnoses:** "What does the red LED on the module do: off / on /
   blinking?" not "Is the module powered correctly?"
-- **Never re-ask** something already in the log (§5). Read the log before asking.
+- **Never re-ask** something already in `maker-project.md` (`Decisions`, `Assumptions`). Read it
+  before asking.
 - **Don't block on the answer.** Continue with independent work (code, compile check, wiring
   table for the other parts) and say so in one line.
 
@@ -84,27 +88,32 @@ Rules:
 - If the agent's own next action needs no input, do it instead of announcing it.
 - Before the block, at most 3 lines of result or reason. The detail goes in the log, not the chat.
 
-## 4. Bring-up checkpoints (gates)
+## 4. Checkpoints (gates)
 
 The project moves through gates. A gate is passed only with **evidence**, and the maker sees one
-short line per passed gate: `[GATE 2] BME280 ✓ temp=22.4 hum=41`. Never start the next gate
-while the current one fails.
+short line per passed gate: `[GATE P2] parts compatible ✓ power 420/1000 mA, no level issues` or
+`[GATE 2] BME280 ✓ temp=22.4 hum=41`. Never start the next gate while the current one fails.
+Status of every gate lives in the `Checkpoints` table of `maker-project.md`.
+
+Phase gates (router) come first; inside P4 the firmware bring-up has its own numbered stages.
 
 | Gate | Passes when | Evidence |
 |---|---|---|
-| A Parts | Every part checked against the board: logic voltage, supply current, interface, free pins, library for this core. No open damage-risk mismatch. | Parts table in the log, no open `HIGH` entry (§5). |
-| B Wiring plan | Wiring table checked against the pinout reference and **confirmed by the maker**. | Maker's "ok" on the table. |
-| C Power-up | Board alone (no loads) powered and detected. | Port listed by `list_boards.py`. |
-| 0–6 | Skeleton → bus check → each part → actuators → network → logic → soak. | Pass criteria per stage in `project_development.md` §4. |
+| P0 Idea | Numbered requirements, each with a measurable check. | `Requirements` table. |
+| P1 Parts | Every requirement covered by an exact part (model, variant, library). | `Parts` table, no `unknown` identities. |
+| P2 Compatibility | Every part checked against board and each other: logic voltage, supply current, interface/address, free pins, library for this core. No open `HIGH` mismatch. | `Compatibility` table + power budget, no open `HIGH` entry (§5). |
+| P3 Wiring | Wiring table checked against the pinout reference and **confirmed by the maker**. | Maker's "ok" on the table; `Wired and confirmed: yes`. |
+| P4 PU Power-up | Board alone (no loads) powered and detected. | Port listed by `list_boards.py`. |
+| P4 0–6 | Skeleton → bus check → each part → actuators → network → logic → soak. | Pass criteria per stage in `arduino-iot-debug` `references/project_development.md` §4. |
 
 Gate discipline:
 - **One new thing per gate.** If a gate fails, the cause is what that gate added (or its wiring).
 - **Keep earlier checks** in every later run so regressions show up.
 - **Save point on pass:** when the project is a git repo, suggest a commit
   (`gate 2: bme280 ok`) so the maker can roll back to known-good.
-- **Going back:** a failure that points at power or wiring sends the project back to gate B or C,
-  not to more code changes. After 3 cycles without new information, stop and ask (§2).
-- **Resuming later:** read the log's checkpoint table first; continue from the last passed gate
+- **Going back:** a failure that points at power, parts or wiring sends the project back to
+  P2 or P3 (router's "Walking back" table), not to more code changes. After 3 cycles without new information, stop and ask (§2).
+- **Resuming later:** read the `Checkpoints` table in `maker-project.md` first; continue from the last passed gate
   and re-run its check before adding anything.
 
 ## 5. Mismatches: detect, log, resolve
@@ -122,8 +131,8 @@ A **mismatch** is any place where two things the plan relies on disagree:
 
 Procedure:
 1. **Stop adding** new parts or code on the affected path.
-2. **Log it** in the project's `docs/MISMATCH_LOG.md` (template:
-   `assets/project_template/docs/MISMATCH_LOG.md`, created by `new_project.py`).
+2. **Log it** in the `Mismatch log` section of `maker-project.md`, one entry per mismatch in the
+   template's format, and add the affected sections to the file's `Stale` list.
 3. **Classify severity:**
    - `HIGH` — damage risk, safety, or blocks the goal → ask (§2) before anything is powered.
    - `MED` — works badly or unreliably → propose the fix with a default, continue other work.
@@ -133,7 +142,7 @@ Procedure:
 5. **Record the decision** and who made it; close the entry when evidence shows it's fixed.
 6. At acceptance, list every open entry and every unconfirmed `[ASSUME]` in the report.
 
-Check the log at the start of each gate: open `HIGH` entries block the gate.
+Check the `Mismatch log` at the start of each gate: open `HIGH` entries block the gate.
 
 ## 6. Anti-patterns
 

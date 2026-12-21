@@ -17,6 +17,11 @@ You cannot see the board, LEDs or wiring. **Serial output is your only eye** —
 firmware print evidence, capture it with bounded tools, and ask the user about anything
 physical. Never claim "fixed" without a captured run that shows the expected behaviour.
 
+If the project folder has a `maker-project.md` (written by the `maker-project-router` skill),
+read it first: it holds the exact parts, the pin map and earlier decisions. When the evidence
+points at a part, power or wiring decision rather than code, follow that skill's
+"Walking back" table instead of patching around it in firmware.
+
 `<SKILL>` below = the directory containing this file. Run every script **from the project
 root** (the folder with `platformio.ini`); they read `platformio.ini`, `src/` and `.pio/`.
 
@@ -38,16 +43,18 @@ root** (the folder with `platformio.ini`); they read `platformio.ini`, `src/` an
    detector, OTA to a deployed device.
 
 ## Keeping the maker in flow
-Rules shared by every skill in this tree: `references/flow_rules.md`. Read it at the start of
-any project or long debugging session. In short:
-- **Decide** what is reversible or checkable by you; **assume** cheap unknowns and log them as
-  `[ASSUME]`; **ask** (`[ASK USER]`, ≤ 3 questions, each with a default) only for physical
-  facts, damage risk, irreversible steps, credentials and requirement changes.
+Rules shared by every skill in this tree live in the `maker-project-router` skill:
+`references/flow_rules.md` (read it at the start of any project or long debugging session) and
+the project file `maker-project.md`. In short:
+- **Decide** what is reversible or checkable by you; **assume** cheap unknowns and log them in
+  `Assumptions`; **ask** (≤ 3 questions, each with a default) only for physical facts, damage
+  risk, irreversible steps, credentials and requirement changes.
 - End every reply with one `Next / Expect / Tell me` block: one action, what to expect, what to report.
-- Move through gates (parts → wiring → power-up → stages 0–6); pass each with evidence and
-  print `[GATE <id>] <what> ✓ <evidence>`.
-- Log every mismatch (part↔part, part↔board, part↔library, plan↔evidence…) in the project's
-  `docs/MISMATCH_LOG.md`; open `HIGH` entries block the next gate. Read the log before asking.
+- This skill owns phase P4: power-up, then bring-up stages 0–6. Pass each with evidence, print
+  `[GATE <id>] <what> ✓ <evidence>` and update `Checkpoints` in `maker-project.md`.
+- Log every mismatch (part↔board, part↔library, plan↔evidence…) in the `Mismatch log` of
+  `maker-project.md`; open `HIGH` entries block the next gate. Read the file before asking.
+  Without the router installed, keep the same sections in a `maker-project.md` you create.
 
 ## Environment setup (first time on a machine, or preflight FAIL)
 ```powershell
@@ -113,8 +120,7 @@ Follow `references/project_development.md`. In short:
    `esp32_pinout_safety.md`, given to the user **before** they wire.
 3. **Scaffold:** `python <SKILL>/scripts/new_project.py --board <id> --dir <path> [--wifi] [--usb-cdc]`
    → ini, `main.cpp` with the serial protocol (`[BOOT] [INIT] [READY] [DATA] [MEM]`) and a
-   command shell, `config.h` pin map, `docs/MISMATCH_LOG.md`, optional non-blocking Wi-Fi +
-   git-ignored `secrets.h`.
+   command shell, `config.h` pin map, optional non-blocking Wi-Fi + git-ignored `secrets.h`.
 4. **Staged bring-up:** skeleton → bus scan → one part at a time → actuators → network → logic.
    One stage per cycle, each with its own pass criteria; never add two untested things at once.
 5. **Acceptance:** done only when one run passes every requirement:
@@ -137,7 +143,6 @@ every captured number in range (NaN fails); `--soak N` runs N s — any reboot o
 - Credentials only in `include/secrets.h` (git-ignored) — ask the user, never invent or commit them.
 
 ## References (load only what the current problem needs)
-- `references/flow_rules.md` — ask vs decide, next-step block, gates, mismatch log procedure.
 - `references/environment_setup.md` — setup order, agent-vs-user steps, Windows/Linux/macOS
   drivers and permissions, synced/long/non-ASCII paths, common setup errors.
 - `references/project_development.md` — requirements interview, wiring table, staged bring-up,

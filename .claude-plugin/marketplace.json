@@ -1,0 +1,12 @@
+{
+  "name": "saboxx3-maker",
+  "description": "Maker / microcontroller project skills",
+  "owner": { "name": "saboxx3" },
+  "plugins": [
+    {
+      "name": "agent-skill-for-makers",
+      "source": "./",
+      "description": "Router + branch skills for Arduino/ESP32 projects, from idea to verified device"
+    }
+  ]
+}

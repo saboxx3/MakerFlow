@@ -1,98 +1,56 @@
-# arduino-iot-debug-skill
+# Agent Skill for Makers
 
-Closed-loop firmware development and hardware-debugging skill for AI coding agents
-(**Claude Code**, **Antigravity**, **Cursor**, …) built on **PlatformIO Core** and **pyserial**.
+A skill tree for AI coding agents (**Claude Code**, **Antigravity**, **Cursor**, …) that helps
+makers take a microcontroller project (Arduino, ESP32, ESP8266, RP2040, STM32) from an idea to a
+verified device, without the usual mismatches between phases: a 5 V part on a 3.3 V board, a
+pin map that differs between the wiring and the code, a motor added after the power budget.
 
-Supports **Arduino (Uno/Nano/Mega/Leonardo)**, **ESP32 / S3 / C3 / C6**, **ESP8266**, **RP2040**,
-**STM32** and the rest of PlatformIO's boards.
+## The tree
 
-## Why
-An agent cannot see the board. This skill gives it bounded, token-efficient tools that turn the
-serial console into reliable evidence, plus the domain knowledge to interpret it:
+```
+maker-project-router            root: finds the phase, keeps maker-project.md, guards the gates, flow rules
+├── part-selection              P1: exact boards and parts          (planned, fallback in router)
+├── compatibility-check         P2: levels, power, buses, libraries (planned, fallback in router)
+├── wiring-plan                 P3: pin map the maker can wire from (planned, fallback in router)
+└── arduino-iot-debug           P4: power-up, build, flash, capture, debug, acceptance
+```
 
-* **One call per iteration** — `debug_cycle.py` builds, uploads, captures, analyses and decodes
-  crashes, printing a compact digest (errors, project warnings, RAM/flash usage, targeted hints)
-  instead of thousands of compiler lines. Exit codes tell the agent which layer failed.
-* **Fault classification with next steps** — panics, watchdogs, brownouts, boot loops (counted
-  from reset banners), ROM download mode, flash boot errors, heap/stack faults, garbled baud,
-  silence, I2C/Wi-Fi errors — each with a concrete hint.
-* **Accurate crash decoding** — last crash only, Xtensa / RISC-V / ESP8266 aware, ELF-vs-device
-  SHA check, project frames marked `<-- YOUR CODE`.
-* **Safe hardware handling** — board-aware reset (ESP RTS→EN, AVR DTR, none for native USB),
-  never opens at 1200 baud, waits for re-enumerating ports, refuses to guess between several
-  boards or envs, always releases the port.
-* **Environment setup** — `setup_env.py` diagnoses Python/pyserial/PlatformIO, USB driver
-  problems (Windows Device Manager codes), synced/long/non-ASCII paths, Linux dialout/udev/brltty,
-  disk space and missing toolchains; `--install` (user-space only) installs PlatformIO in its
-  own venv and prefetches toolchains so the first build doesn't time out.
-* **From-scratch development** — requirements interview, wiring table, `new_project.py`
-  scaffold (serial protocol `[BOOT] [INIT] [READY] [DATA] [MEM]`, command shell, pin map,
-  non-blocking Wi-Fi, git-ignored secrets), staged bring-up, and machine-checked acceptance
-  (`--expect`, `--check "temp=([-\d.]+) in 15..35"`, `--soak 300` with reboot/heap-leak detection).
-* **References** — symptom→cause tables, instrumentation snippets, pinout/electrical safety for
-  ESP32/S3/C3/ESP8266/Uno/Mega/Pico, `platformio.ini` templates (incl. ESP32 core 2.x vs 3.x).
+Every phase reads and writes one file in the project folder, `maker-project.md`
+(template: `skills/maker-project-router/assets/maker-project.template.md`). When a part changes,
+the router marks the affected compatibility, wiring and firmware sections stale. When debugging
+shows an earlier decision was wrong (brownouts, address clash, strapping pin), the router walks
+back to that phase instead of patching around it in code.
+
+`skills/maker-project-router/references/flow_rules.md` holds the rules every skill follows to
+keep the maker building: decide / assume / ask (at most 3 questions, each with a default), one
+`Next / Expect / Tell me` step at the end of every reply, evidence-based gates, and mismatch
+entries with HIGH / MED / LOW severity where an open HIGH blocks the next gate.
 
 ## Layout
 ```
-SKILL.md                          agent instructions (workflow, rules, exit codes)
-scripts/setup_env.py              first-time setup: diagnose + user-space install/prefetch
-scripts/new_project.py            scaffold a debuggable PlatformIO project
-scripts/preflight.py              environment + project check in one call
-scripts/debug_cycle.py            build -> upload -> capture -> analyse -> decode
-scripts/serial_capture.py         bounded capture with fault analysis
-scripts/decode_backtrace.py       ESP32/ESP8266 crash decoder
-scripts/list_boards.py            board/port detection (--json)
-scripts/_common.py                shared helpers
-assets/project_template/          main.cpp / config.h / net.cpp / docs/MISMATCH_LOG.md templates
-references/project_development.md requirements, wiring, bring-up, acceptance
-references/flow_rules.md          ask vs decide, next-step block, gates, mismatch handling
-references/environment_setup.md   per-OS setup, drivers, permissions, setup errors
-references/troubleshooting.md     symptom -> cause -> next step
-references/firmware_debug_patterns.md
-references/esp32_pinout_safety.md
-references/platformio_templates.md
-tests/test_offline.py             hardware-free tests (python -m unittest discover tests)
+.claude-plugin/plugin.json        plugin manifest (agent-skill-for-makers)
+.claude-plugin/marketplace.json   lets this repo be added as a marketplace
+skills/maker-project-router/      root router skill, flow rules, project file template
+skills/arduino-iot-debug/         closed-loop firmware/debug skill (scripts, references, tests)
 ```
-
-## Requirements
-* Python 3.9+
-* Everything else: `python scripts/setup_env.py` (diagnose) then `--install` (pyserial,
-  PlatformIO venv, toolchain prefetch). Manual alternative: `python -m pip install -U platformio pyserial`.
 
 ## Installation
-**Claude Code** (personal skill):
-```powershell
-git clone https://github.com/saboxx3/arduino-iot-debug-skill.git "$HOME\.claude\skills\arduino-iot-debug"
+**Claude Code (plugin, recommended):**
 ```
-or per project into `.claude/skills/arduino-iot-debug`.
-
-**Antigravity**:
-```powershell
-git clone https://github.com/saboxx3/arduino-iot-debug-skill.git "$HOME\.gemini\config\skills\arduino-iot-debug"
+/plugin marketplace add saboxx3/agent-skill-for-makers
+/plugin install agent-skill-for-makers@saboxx3-maker
 ```
 
-**Other agents**: copy the folder into the agent's skills directory.
-
-## Usage
-```powershell
-python <skill>/scripts/new_project.py --board esp32dev --dir weather-station --wifi
-```
-Then from the PlatformIO project root:
-```powershell
-python <skill>/scripts/preflight.py
-python <skill>/scripts/debug_cycle.py --build-only
-python <skill>/scripts/debug_cycle.py --until "\[READY\]" --duration 15
-python <skill>/scripts/debug_cycle.py --no-upload --send status --until "\[STATUS\]"
-python <skill>/scripts/debug_cycle.py --soak 300 --expect "\[NET\] connected" --check "temp=([-\d.]+) in 15..35"
-python <skill>/scripts/serial_capture.py --port COM5 --reset --duration 10 --decode
-python <skill>/scripts/decode_backtrace.py
-```
+**Single skills / other agents:** copy each folder under `skills/` into the agent's skills
+directory (e.g. `~/.claude/skills/<name>` or `~/.gemini/config/skills/<name>`). Install the
+router together with `arduino-iot-debug`; the router refers to it for Phase 3 pin rules and
+Phase 4.
 
 ## Tests
-```powershell
+```
+cd skills/arduino-iot-debug
 python -m unittest discover -s tests -v
 ```
-Runs without hardware (uses pyserial's `loop://` when pyserial is installed).
 
 ## License
 MIT

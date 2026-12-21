@@ -1,0 +1,9 @@
+{
+  "name": "agent-skill-for-makers",
+  "version": "0.2.0",
+  "description": "Skill tree for building microcontroller projects from scratch: a router across part selection, compatibility, wiring and firmware/debug, with one shared project file so the phases never disagree.",
+  "author": { "name": "saboxx3" },
+  "repository": "https://github.com/saboxx3/agent-skill-for-makers",
+  "license": "MIT",
+  "keywords": ["arduino", "esp32", "platformio", "maker", "electronics", "debug"]
+}
