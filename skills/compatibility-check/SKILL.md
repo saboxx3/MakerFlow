@@ -39,9 +39,16 @@ maker a fix they can act on, so they stay in flow instead of debugging the wrong
 5. **Decide each WARN**: fix it, or keep it and say why in one line ("servo on USB is fine for
    a bench test; final build gets a 5 V 2 A supply").
 6. **Write back** with `--markdown`: paste its Parts, Compatibility, Power budget and Wiring
-   sections into `maker-project.md` (replace those sections, keep the rest). Every fix you
-   applied becomes a Mismatch log line when it corrects an earlier decision:
-   `date · assumed · actually · caught in phase 2 · fix`. Remove fixed items from `Stale`.
+   sections into `maker-project.md` (replace those sections, keep the rest). Then:
+   - Each FAIL or WARN that changed or questions an earlier decision becomes a Mismatch log
+     entry (the template's `### M<n>` block). Severity: FAIL on logic level or supply =
+     **HIGH** (damage risk, ask before powering); other FAIL = **HIGH** (blocks the goal);
+     WARN = **MED**; part traps you chose to mention = **LOW**. Kind is usually part↔board,
+     part↔part or part↔library; Evidence = the checker line plus the datasheet value;
+     Status `fixed` once a re-run is clean, `accepted risk` for a WARN the maker keeps.
+   - Defaults you picked without asking (power source, module variant) go in Assumptions;
+     the maker's answers go in Decisions so they are not asked again.
+   - Remove fixed items from `Stale`. Open HIGH entries block the gate to wiring.
 7. **Tell the user** in a few lines: verdict, what changed and why, the shopping-list delta
    (shifters, supplies, swapped parts), and the next step (wiring, Phase 3).
 

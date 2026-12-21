@@ -44,8 +44,10 @@ board, so the compatibility check finds little and nothing is bought twice.
 6. **Record** each part in the Parts table of `maker-project.md`: exact identity (module and
    variant), supply V, logic V, interface/address, peak mA, `owner/library@version`, reason.
    Look up the current library version with `pio pkg search "<name>"` or its registry page;
-   write `@?` if you couldn't check. If a part replaces an earlier choice, add the affected
-   sections to `Stale` and a Mismatch log line.
+   write `@?` if you couldn't check. Variants you assumed (e.g. "3.3 V BME280 board") go in
+   Assumptions, the maker's answers in Decisions. If a part replaces an earlier choice, add
+   the affected sections to `Stale` and a Mismatch log entry (kind requirement↔part or
+   part↔board).
 7. **Gate:** every requirement maps to a named part. Then hand over to the
    `compatibility-check` skill with the same parts as a `bom.json` (it is the check for this
    phase's output; don't skip it even if every part came up OK in `--find`, because clashes
