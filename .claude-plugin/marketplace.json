@@ -6,7 +6,7 @@
     {
       "name": "agent-skill-for-makers",
       "source": "./",
-      "description": "Router + branch skills for Arduino/ESP32 projects, from idea to verified device"
+      "description": "Router + branch skills for Arduino/ESP32 projects: plan, parts, simulation, firmware, enclosure"
     }
   ]
 }

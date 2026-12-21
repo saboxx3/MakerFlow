@@ -2,12 +2,13 @@
 name: maker-project-router
 description: >-
   Entry point for building a microcontroller project (Arduino, ESP32, ESP8266, RP2040, STM32)
-  from an idea to a working device. Finds which phase the maker is in (idea, part selection,
-  compatibility check, wiring, firmware/debug), keeps one shared project file so parts,
-  wiring and code never disagree, and hands off to the right branch skill. Use when the user
-  wants to build, plan or continue a maker/electronics project, asks "which parts do I need",
-  "will these work together", "how do I wire this", changes a part mid-project, or when it is
-  unclear which phase a microcontroller task belongs to.
+  from an idea to a working, boxed device. Finds which phase the maker is in (planning, part
+  selection, compatibility check, simulation, wiring, firmware/debug, enclosure), keeps one
+  shared project file so plan, parts, simulations, wiring, code and case never disagree, and
+  hands off to the right branch skill. Use when the user wants to build, plan or continue a
+  maker/electronics project, asks "which parts do I need", "will these work together", "do I
+  need to simulate this", "how do I wire this", "what case should I make", changes a part
+  mid-project, or when it is unclear which phase a microcontroller task belongs to.
 ---
 
 # Maker Project Router
@@ -27,11 +28,16 @@ This skill prevents that. It does three things:
 
 | Phase | Goal | Branch skill | Gate to leave the phase |
 |---|---|---|---|
-| P0 Idea | What the device must do, measurably | (this skill) | Numbered requirements, each with a check |
+| P0 Plan | What the device must do, measurably; constraints, risks, milestones, buying waves | `project-planning` | `check_plan.py --gate P0` passes: every requirement has a check, power and environment known, every risk has a check |
 | P1 Part selection | Exact board and part numbers | `part-selection` | Every requirement covered by a named part |
 | P2 Compatibility | Prove the parts work together | `compatibility-check` | Every row of the compatibility matrix is OK or has a fix |
+| P2S Simulations | Prove the risky circuits and logic before buying or wiring | `circuit-simulation` | Every required simulation PASS (or `n/a` with a reason) |
 | P3 Wiring | Pin map the maker can wire from | `wiring-plan` *(planned)* | Wiring table checked against pin safety, maker confirms wired |
 | P4 Firmware & debug | Code proven on real hardware | `arduino-iot-debug` | Power-up, bring-up stages 0–6, acceptance run passes every requirement |
+| P5 Enclosure & assembly | A case that fits, breathes, seals and doesn't fool the sensors | `enclosure-design` | Fit check done, acceptance passes again inside the closed box |
+
+`project-planning/scripts/check_plan.py maker-project.md` prints the phase, every gate's state
+and what blocks the next one; any skill can run it before asking the maker anything.
 
 Installed as a plugin, the branch skills are named `agent-skill-for-makers:<name>`.
 If a planned branch skill is not installed, use the **fallback checklist** for that phase
@@ -42,7 +48,8 @@ below. Do not skip the phase.
 Before anything else, look for `maker-project.md` in the project folder (or the folder the
 user named).
 
-- **Found:** read it. The `Phase` line and the `Stale` list tell you where to resume.
+- **Found:** read it, or run `check_plan.py` on it. The `Phase` line, the `Stale` list and
+  the Checkpoints table tell you where to resume.
 - **Not found, new project:** copy `<SKILL>/assets/maker-project.template.md` to
   `maker-project.md` and fill in what the user already said.
 - **Not found, project already exists** (a `platformio.ini`, a sketch, a parts list): build the
@@ -57,12 +64,15 @@ Decide the phase from the **user's message first**, then from the **file's state
 
 | The user says or shows | Route to |
 |---|---|
-| An idea, "I want to build…", no parts yet | P0, then P1 |
+| An idea, "I want to build…", "how should I plan this", "what do I buy first", no parts yet | P0 (`project-planning`), then P1 |
+| "Where are we?", returning after a break | `check_plan.py`, then the next gate it names |
 | "Which sensor/board/motor should I use?", comparing parts | P1 |
 | "Will X work with Y?", a parts list to review, a new part added | P2 |
+| "Do I need to simulate…", divider/transistor/regulator/battery-life questions, Wokwi, Tinkercad, Falstad, LTspice | P2S (`circuit-simulation`) |
 | "How do I connect…", pin questions, a schematic | P3 (after the gate check below) |
 | Code, compile/upload errors, serial output, crashes, "it doesn't work" | P4 (`arduino-iot-debug`) |
-| Changing or replacing a part at any time | P2 for that part, then mark downstream stale |
+| Case, box, housing, 3D print/laser cut a case, mounting outdoors, readings wrong once boxed | P5 (`enclosure-design`); early envelope check if still in P0/P1 |
+| Changing or replacing a part at any time | P2 for that part, P2S if a required simulation used it, then mark downstream stale |
 
 **Gate check before routing forward.** If the user jumps ahead (asks for wiring with no
 compatibility check, or for code with no wiring table), do not refuse and do not lecture.
@@ -89,10 +99,11 @@ The file is the contract between phases. Rules:
 - **One pin map.** The wiring table in the file and `include/config.h` must match. When either
   changes, update the other in the same step.
 - **Changing a part invalidates downstream work.** When a part changes, add every affected
-  section to the `Stale` list (compatibility rows, wiring rows, firmware driver, acceptance
-  checks). A stale section must be redone before its phase gate counts as passed.
+  section to the `Stale` list (compatibility rows, simulations that used the part, wiring
+  rows, firmware driver, enclosure size/openings, acceptance checks). A stale section must be redone before its phase gate counts as passed.
 - **Log mismatches.** When any two things the plan relies on disagree (part↔part, part↔board,
-  part↔library, plan↔evidence, requirement↔physics, maker↔agent), add an entry to
+  part↔library, plan↔evidence, plan↔simulation, part↔enclosure, requirement↔physics,
+  maker↔agent), add an entry to
   `Mismatch log` in the template's format: severity, where it was found, what disagrees,
   evidence, options with one recommended, the decision and who made it, status. Procedure:
   `references/flow_rules.md` §5.
@@ -112,6 +123,10 @@ patching around it in code.
 | Board won't boot with a part connected | Strapping pin in wiring | P3 |
 | Part gets hot, magic smoke, erratic logic levels | Voltage level mismatch | P2 (stop, tell the user to unplug first) |
 | Library won't compile for this board/core | Part/library choice vs. platform | P1 or P2 |
+| Bench measurement contradicts a simulation (battery drains faster, regulator hotter, divider level wrong) | Simulation inputs (datasheet "typical" vs. real module) | P2S with measured values, then P1 if the fix is a part |
+| Simulation FAIL that only a different part fixes (MOSFET not logic-level, battery life impossible) | Part choice or requirement | P1, or P0 if the requirement must change (maker decides) |
+| Sensor reads wrong only inside the box, Wi-Fi weaker in the box | Enclosure layout or material | P5; P1 if the board/sensor must change |
+| Parts don't fit the box the maker owns | Size constraint ignored at planning | P0 constraint → P1 smaller parts, or P5 bigger box |
 
 Tell the user in one sentence why you are going back, fix the decision in the file, mark
 downstream stale, then continue forward.
@@ -135,9 +150,19 @@ of any project or long session. In short:
 - **Safety stops are the only hard stops:** mains voltage, Li-ion charging, anything that
   can burn. For those, say clearly what must not be done before giving any wiring.
 - **Never claim a phase is done without its gate.** P4 in particular is done only when
-  `arduino-iot-debug` reports a passing acceptance run.
+  `arduino-iot-debug` reports a passing acceptance run, and the project is done only when
+  P5 repeats it inside the closed enclosure (or the maker decides there is no enclosure:
+  record it in Decisions and mark P5 `n/a`).
+- **Simulations are not bench evidence.** A green Wokwi run proves pin map and logic only;
+  a calculated margin proves the design on paper. Both must be confirmed in P4.
 
 ## Fallback checklists (when a branch skill is not installed)
+
+### P0: Plan
+Numbered requirements with a measurable check each; Constraints (power source, battery life,
+environment, size, budget, tools, safety) with nothing that changes parts left `unknown`;
+Risks with how each is checked before buying; milestones in build order, riskiest requirement
+first, buying in waves.
 
 ### P1: Part selection
 For each requirement, pick one part and record in the file: exact part number and module
@@ -162,8 +187,22 @@ divider, separate supply, different pin, different part) before P3.
 | Library supports the board and core version | Compile errors, runtime crashes |
 | Timing: blocking libraries (DHT, some displays) vs. the loop's timing needs | Missed events, watchdog resets |
 
+### P2S: Simulations
+Required before buying or wiring when the project has: a resistor divider into a 3.3 V pin
+(worst case with 5 % resistors ≤ max input), a transistor/MOSFET switching a load (logic-level
+gate drive, heat, flyback diode), a linear regulator over ~150 mA (P = ΔV × I, Tj < 100 °C),
+battery power (average current × time vs. the battery-life requirement, 0.8 derating), more
+than 3 I2C modules or long wires (pull-up rise time). Firmware logic can be tried in Wokwi
+before parts arrive; it does not prove anything electrical.
+
 ### P3: Wiring
 Use the wiring table format and pin rules from the `arduino-iot-debug` skill
 (`references/project_development.md` §2 and `references/esp32_pinout_safety.md`). Include
 every GND, every supply rail, and any divider/level shifter as its own row. Ask the user to
 confirm when it is wired, then hand to P4.
+
+### P5: Enclosure
+Size from the measured modules plus 4 mm gaps and room for cables; heat inside vs. the
+material (PLA ≤ 50 °C); temperature/humidity sensors in their own vented chamber or outside;
+antenna at a plastic wall; outdoor: glands at the bottom, drip loops, membrane vent; USB
+reachable for reflashing. Gate: fit check, then the acceptance run again with the lid closed.
