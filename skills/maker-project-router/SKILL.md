@@ -27,11 +27,11 @@ This skill prevents that. It does three things:
 
 | Phase | Goal | Branch skill | Gate to leave the phase |
 |---|---|---|---|
-| 0 Idea | What the device must do, measurably | (this skill) | Numbered requirements, each with a check |
-| 1 Part selection | Exact board and part numbers | `part-selection` *(planned)* | Every requirement covered by a named part |
-| 2 Compatibility | Prove the parts work together | `compatibility-check` *(planned)* | Every row of the compatibility matrix is OK or has a fix |
-| 3 Wiring | Pin map the maker can wire from | `wiring-plan` *(planned)* | Wiring table checked against pin safety, maker confirms wired |
-| 4 Firmware & debug | Code proven on real hardware | `arduino-iot-debug` | Acceptance run passes every requirement |
+| P0 Idea | What the device must do, measurably | (this skill) | Numbered requirements, each with a check |
+| P1 Part selection | Exact board and part numbers | `part-selection` *(planned)* | Every requirement covered by a named part |
+| P2 Compatibility | Prove the parts work together | `compatibility-check` *(planned)* | Every row of the compatibility matrix is OK or has a fix |
+| P3 Wiring | Pin map the maker can wire from | `wiring-plan` *(planned)* | Wiring table checked against pin safety, maker confirms wired |
+| P4 Firmware & debug | Code proven on real hardware | `arduino-iot-debug` | Power-up, bring-up stages 0–6, acceptance run passes every requirement |
 
 Installed as a plugin, the branch skills are named `maker-project-skills:<name>`.
 If a planned branch skill is not installed, use the **fallback checklist** for that phase
@@ -57,12 +57,12 @@ Decide the phase from the **user's message first**, then from the **file's state
 
 | The user says or shows | Route to |
 |---|---|
-| An idea, "I want to build…", no parts yet | Phase 0, then 1 |
-| "Which sensor/board/motor should I use?", comparing parts | Phase 1 |
-| "Will X work with Y?", a parts list to review, a new part added | Phase 2 |
-| "How do I connect…", pin questions, a schematic | Phase 3 (after the gate check below) |
-| Code, compile/upload errors, serial output, crashes, "it doesn't work" | Phase 4 (`arduino-iot-debug`) |
-| Changing or replacing a part at any time | Phase 2 for that part, then mark downstream stale |
+| An idea, "I want to build…", no parts yet | P0, then P1 |
+| "Which sensor/board/motor should I use?", comparing parts | P1 |
+| "Will X work with Y?", a parts list to review, a new part added | P2 |
+| "How do I connect…", pin questions, a schematic | P3 (after the gate check below) |
+| Code, compile/upload errors, serial output, crashes, "it doesn't work" | P4 (`arduino-iot-debug`) |
+| Changing or replacing a part at any time | P2 for that part, then mark downstream stale |
 
 **Gate check before routing forward.** If the user jumps ahead (asks for wiring with no
 compatibility check, or for code with no wiring table), do not refuse and do not lecture.
@@ -91,52 +91,64 @@ The file is the contract between phases. Rules:
 - **Changing a part invalidates downstream work.** When a part changes, add every affected
   section to the `Stale` list (compatibility rows, wiring rows, firmware driver, acceptance
   checks). A stale section must be redone before its phase gate counts as passed.
-- **Log mismatches.** When a phase finds that an earlier decision was wrong, add a line to
-  `Mismatch log`: what was assumed, what was true, which phase caught it. This is how the
-  project learns which checks matter.
+- **Log mismatches.** When any two things the plan relies on disagree (part↔part, part↔board,
+  part↔library, plan↔evidence, requirement↔physics, maker↔agent), add an entry to
+  `Mismatch log` in the template's format: severity, where it was found, what disagrees,
+  evidence, options with one recommended, the decision and who made it, status. Procedure:
+  `references/flow_rules.md` §5.
+- **Keep the checkpoints current.** Update the `Checkpoints` table when a gate passes or fails;
+  it is where a later session resumes.
 
 ## Walking back
 
 Evidence from a later phase can prove an earlier decision wrong. Route back instead of
 patching around it in code.
 
-| Evidence (usually from Phase 4) | Likely wrong decision | Walk back to |
+| Evidence (usually from P4) | Likely wrong decision | Walk back to |
 |---|---|---|
-| Brownout resets, reboots when a motor/relay/LED strip turns on | Power budget | 2 (power rows) |
-| I2C device not found, address clash | Part variant or address | 2, then 3 |
-| Readings stuck, 0, or 85 °C/NaN | Wrong part variant or library | 1 or 2 |
-| Board won't boot with a part connected | Strapping pin in wiring | 3 |
-| Part gets hot, magic smoke, erratic logic levels | Voltage level mismatch | 2 (stop, tell the user to unplug first) |
-| Library won't compile for this board/core | Part/library choice vs. platform | 1 or 2 |
+| Brownout resets, reboots when a motor/relay/LED strip turns on | Power budget | P2 (power rows) |
+| I2C device not found, address clash | Part variant or address | P2, then P3 |
+| Readings stuck, 0, or 85 °C/NaN | Wrong part variant or library | P1 or P2 |
+| Board won't boot with a part connected | Strapping pin in wiring | P3 |
+| Part gets hot, magic smoke, erratic logic levels | Voltage level mismatch | P2 (stop, tell the user to unplug first) |
+| Library won't compile for this board/core | Part/library choice vs. platform | P1 or P2 |
 
 Tell the user in one sentence why you are going back, fix the decision in the file, mark
 downstream stale, then continue forward.
 
 ## Keeping the maker in flow
 
-- **One message of questions per phase,** batched, only what is unknown. Offer a default for
-  each ("If you don't know, I'll assume a 5 V 2 A USB adapter").
-- **Decide small things yourself** and state them; ask only about things that change cost,
-  safety, or what the device does.
-- **Show progress as the phase table,** one line per phase with ✓ / current / next, when the
+Full rules, shared by every skill in the tree: `references/flow_rules.md`. Read it at the start
+of any project or long session. In short:
+
+- **Decide** what is reversible or checkable by you; **assume** cheap unknowns and log them in
+  `Assumptions`; **ask** (at most 3 questions in one message, each with a default, e.g. "if you
+  don't know, I'll assume a 5 V 2 A USB adapter") only for physical facts, damage risk,
+  irreversible steps, credentials and requirement changes. Never re-ask what `Decisions` holds.
+- **End every reply with one next step:** `Next / Expect / Tell me`: one action, what should
+  be seen, what to report back.
+- **Mismatches** get a severity: open `HIGH` (damage risk or blocks the goal) blocks the next
+  gate; `MED` gets a proposed fix while other work continues; `LOW` is noted for acceptance.
+- **Show progress** with one `[GATE …] ✓ evidence` line per passed gate and, when the phase
+  changes, the phase table, one line per phase with ✓ / current / next, when the
   phase changes. Not every message.
 - **Safety stops are the only hard stops:** mains voltage, Li-ion charging, anything that
   can burn. For those, say clearly what must not be done before giving any wiring.
-- **Never claim a phase is done without its gate.** Phase 4 in particular is done only when
+- **Never claim a phase is done without its gate.** P4 in particular is done only when
   `arduino-iot-debug` reports a passing acceptance run.
 
 ## Fallback checklists (until the branch skills exist)
 
-### Phase 1: Part selection
+### P1: Part selection
 For each requirement, pick one part and record in the file: exact part number and module
 variant, supply voltage, logic level, interface (I2C/SPI/UART/analog/digital/PWM), I2C address,
 typical and peak current, the Arduino/PlatformIO library you will use and that it supports the
 chosen board's core. Prefer parts that are common, 3.3 V-native for 3.3 V boards, and have a
 maintained library. Give at most two options when the choice affects cost or difficulty.
 
-### Phase 2: Compatibility check
+### P2: Compatibility check
 Build a matrix, one row per part, and check each column. Any ✗ needs a fix (level shifter,
-divider, separate supply, different pin, different part) before Phase 3.
+divider, separate supply, different pin, different part) before P3.
 
 | Check | What goes wrong if skipped |
 |---|---|
@@ -150,8 +162,8 @@ divider, separate supply, different pin, different part) before Phase 3.
 | Library supports the board and core version | Compile errors, runtime crashes |
 | Timing: blocking libraries (DHT, some displays) vs. the loop's timing needs | Missed events, watchdog resets |
 
-### Phase 3: Wiring
+### P3: Wiring
 Use the wiring table format and pin rules from the `arduino-iot-debug` skill
 (`references/project_development.md` §2 and `references/esp32_pinout_safety.md`). Include
 every GND, every supply rail, and any divider/level shifter as its own row. Ask the user to
-confirm when it is wired, then hand to Phase 4.
+confirm when it is wired, then hand to P4.

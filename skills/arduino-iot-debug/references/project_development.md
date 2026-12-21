@@ -16,7 +16,8 @@ verified stages so every failure points at one new thing.
 
 ## 1. Requirements interview
 
-Ask only what is unknown; batch the questions in one message. Without these answers the
+Ask only what is unknown; batch the questions in one message (how to ask, and what to decide
+or assume instead: the router skill's `references/flow_rules.md` §1–2). Without these answers the
 agent guesses, and guesses here become "mystery" bugs later.
 
 | Topic | Ask | Why |
@@ -63,7 +64,9 @@ Serial protocol used by the tools: `[BOOT]` once per boot, `[INIT] <part> ok` / 
 
 ## 4. Staged bring-up
 
-One stage per cycle. Don't start a stage until the previous one passes. Keep earlier checks
+One stage per cycle. Don't start a stage until the previous one passes. Phase gates P1–P3 (parts,
+compatibility, wiring) and the power-up check come first; the checkpoint table lives in the
+project's `maker-project.md` (router skill's `references/flow_rules.md` §4). Keep earlier checks
 in later runs so regressions show up.
 
 | Stage | Add | Pass criteria (debug_cycle flags) |

@@ -388,6 +388,16 @@ class TestNewProject(unittest.TestCase):
                                          "--dir", "m2"), 0)
 
 
+class TestDocs(unittest.TestCase):
+    def test_referenced_files_exist(self):
+        import re
+        text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        refs = set(re.findall(r"(?:references|assets)/[\w./-]+\.(?:md|h|cpp)", text))
+        router = ROOT.parent / "maker-project-router"   # flow rules live in the router skill
+        for ref in refs:
+            self.assertTrue((ROOT / ref).is_file() or (router / ref).is_file(), ref)
+
+
 class TestEnvironment(unittest.TestCase):
     def test_platform_name(self):
         self.assertEqual(C.platform_name("espressif32@^6.9.0"), "espressif32")

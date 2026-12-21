@@ -42,6 +42,20 @@ root** (the folder with `platformio.ini`); they read `platformio.ini`, `src/` an
    credentials/SPIFFS), burning eFuses, `-t bootloader`/AVR fuses, disabling the brownout
    detector, OTA to a deployed device.
 
+## Keeping the maker in flow
+Rules shared by every skill in this tree live in the `maker-project-router` skill:
+`references/flow_rules.md` (read it at the start of any project or long debugging session) and
+the project file `maker-project.md`. In short:
+- **Decide** what is reversible or checkable by you; **assume** cheap unknowns and log them in
+  `Assumptions`; **ask** (≤ 3 questions, each with a default) only for physical facts, damage
+  risk, irreversible steps, credentials and requirement changes.
+- End every reply with one `Next / Expect / Tell me` block: one action, what to expect, what to report.
+- This skill owns phase P4: power-up, then bring-up stages 0–6. Pass each with evidence, print
+  `[GATE <id>] <what> ✓ <evidence>` and update `Checkpoints` in `maker-project.md`.
+- Log every mismatch (part↔board, part↔library, plan↔evidence…) in the `Mismatch log` of
+  `maker-project.md`; open `HIGH` entries block the next gate. Read the file before asking.
+  Without the router installed, keep the same sections in a `maker-project.md` you create.
+
 ## Environment setup (first time on a machine, or preflight FAIL)
 ```powershell
 python <SKILL>/scripts/setup_env.py                      # read-only diagnosis with [FIX] lines

@@ -8,11 +8,11 @@ pin map that differs between the wiring and the code, a motor added after the po
 ## The tree
 
 ```
-maker-project-router            root: finds the phase, keeps maker-project.md, guards the gates
-├── part-selection              phase 1: exact boards and parts          (planned, fallback in router)
-├── compatibility-check         phase 2: levels, power, buses, libraries (planned, fallback in router)
-├── wiring-plan                 phase 3: pin map the maker can wire from (planned, fallback in router)
-└── arduino-iot-debug           phase 4: build, flash, capture, debug, acceptance
+maker-project-router            root: finds the phase, keeps maker-project.md, guards the gates, flow rules
+├── part-selection              P1: exact boards and parts          (planned, fallback in router)
+├── compatibility-check         P2: levels, power, buses, libraries (planned, fallback in router)
+├── wiring-plan                 P3: pin map the maker can wire from (planned, fallback in router)
+└── arduino-iot-debug           P4: power-up, build, flash, capture, debug, acceptance
 ```
 
 Every phase reads and writes one file in the project folder, `maker-project.md`
@@ -21,11 +21,16 @@ the router marks the affected compatibility, wiring and firmware sections stale.
 shows an earlier decision was wrong (brownouts, address clash, strapping pin), the router walks
 back to that phase instead of patching around it in code.
 
+`skills/maker-project-router/references/flow_rules.md` holds the rules every skill follows to
+keep the maker building: decide / assume / ask (at most 3 questions, each with a default), one
+`Next / Expect / Tell me` step at the end of every reply, evidence-based gates, and mismatch
+entries with HIGH / MED / LOW severity where an open HIGH blocks the next gate.
+
 ## Layout
 ```
 .claude-plugin/plugin.json        plugin manifest (maker-project-skills)
 .claude-plugin/marketplace.json   lets this repo be added as a marketplace
-skills/maker-project-router/      root router skill + project file template
+skills/maker-project-router/      root router skill, flow rules, project file template
 skills/arduino-iot-debug/         closed-loop firmware/debug skill (scripts, references, tests)
 ```
 
