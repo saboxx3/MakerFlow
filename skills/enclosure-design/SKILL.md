@@ -52,6 +52,12 @@ back to P1. Write the result to Constraints, not to a design.
    box with radio), then decide each WARN: vent or relocate heat sources, separate sensor
    chamber, glands for outside cables. Re-run `sim_calc.py ldo`/`mosfet` with
    `--ambient` = room max + the reported rise when the box is sealed.
+   **Any modelling tool:** to model in another tool (any CAD program or MCP modelling tool
+   the session has: CadQuery, FreeCAD, Blender, Onshape, Fusion, …), write the numbers with
+   `enclosure.py bom.json --geometry <project>/enclosure/model.json` and follow
+   `references/modelleme-kılavuzu.md`: one measurement source, the same build order in every
+   tool, a verification checklist and export formats. The generated `.scad` is the fallback
+   when no tool is available.
 5. **Review with the maker** before any print or cut: inner/outer size, layout, every
    opening and which wall it's on, how it mounts, how the lid closes. One message with the
    numbers and a rendered view (OpenSCAD *F6* → export PNG/STL) if they have OpenSCAD.
@@ -102,4 +108,5 @@ Say these plainly before any design that involves them, and do not design around
   pouch in a tight printed pocket.
 
 Details (materials, tolerances, IP, glands, vents, mounting, laser-cut and stock boxes):
-`references/enclosure_guide.md`.
+`references/enclosure_guide.md`. Modelling in any tool from `model.json` (Turkish):
+`references/modelleme-kılavuzu.md`.

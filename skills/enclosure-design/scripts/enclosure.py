@@ -7,6 +7,7 @@ inner dimensions for a laser-cut or off-the-shelf box.
   python enclosure.py bom.json                       # report
   python enclosure.py bom.json --scad box.scad       # + OpenSCAD file (box + lid)
   python enclosure.py bom.json --markdown            # Enclosure section for maker-project.md
+  python enclosure.py bom.json --geometry model.json # numbers for any CAD/MCP modelling tool
   python enclosure.py --dims                         # module size table
 
 The BOM is the same file check_parts.py reads, plus an optional "enclosure" block:
@@ -397,6 +398,101 @@ class Enclosure:
         rows += ["", "Fit check with the lid closed: no", "Acceptance re-run inside the enclosure: no"]
         return "\n".join(rows)
 
+    # ------------------------------------------------------------------
+    def geometry(self) -> dict:
+        """Tool-independent model data: every number a CAD tool needs, in mm.
+
+        Origin = outer bottom-left-front corner of the box body. X along the inner length,
+        Y from the front wall (y=0) to the back wall, Z up from the outside of the floor.
+        The lid is a separate part lying on the box, its own Z=0 at its outer face.
+        Same numbers as the generated OpenSCAD file.
+        """
+        L, W, H = self.inner
+        t = self.wall
+        r = lambda v: round(v, 2)  # noqa: E731
+        bx, by, bl, bw = self.positions.get("board", (self.gap, self.gap, 50, 25))
+        openings, by_wall = [], {}
+        for c in self.cfg.get("connectors", []):
+            wall = "left" if c["type"] in ("usb", "usb_c") else c.get("wall", "front")
+            by_wall.setdefault(wall, []).append(c)
+        for wall, conns in by_wall.items():
+            n = len(conns)
+            for k, c in enumerate(conns):
+                size = CONNECTORS.get(c["type"])
+                if size is None:
+                    openings.append({"type": c["type"], "wall": wall, "shape": "unknown"})
+                    continue
+                frac = (k + 1) / (n + 1)
+                shape = {"shape": "rect", "w": size[0], "h": size[1]} if isinstance(size, list) \
+                    else {"shape": "round", "d": size}
+                if wall in ("lid", "top"):
+                    ctr, axis, part = [t + L * frac, t + W / 2, 0.0], "z", "lid"
+                elif wall == "bottom":
+                    ctr, axis, part = [t + L * frac, t + W / 2, 0.0], "z", "box"
+                elif c["type"] in ("usb", "usb_c"):
+                    z = float(c.get("z_mm", t + self.standoff + 3))
+                    ctr, axis, part = [0.0, t + by + bw / 2, z], "x", "box"
+                else:
+                    z = float(c.get("z_mm", t + H / 2))
+                    if wall in ("front", "back"):
+                        ctr = [t + L * frac, 0.0 if wall == "front" else W + 2 * t, z]
+                        axis = "y"
+                    else:
+                        ctr = [0.0 if wall == "left" else L + 2 * t, t + W * frac, z]
+                        axis = "x"
+                    part = "box"
+                openings.append({"type": c["type"], "part": part, "wall": wall,
+                                 "center": [r(v) for v in ctr], "axis": axis, **shape,
+                                 "note": "w is horizontal, h vertical (rect on a side wall)"
+                                 if shape["shape"] == "rect" and axis != "z" else ""})
+        standoffs = []
+        for iid, (x, y, l, w) in self.positions.items():
+            item = next(i for i in self.items if i["id"] == iid)
+            if item.get("holes"):
+                d = item.get("hole_d", 3.0) * 0.8
+                pts = [(x + hx, y + hy) for hx, hy in item["holes"]]
+                src = "board hole (datasheet)"
+            elif iid == "board":
+                d = 2.5
+                pts = [(x + 2.5, y + 2.5), (x + l - 2.5, y + 2.5), (x + 2.5, y + w - 2.5),
+                       (x + l - 2.5, y + w - 2.5)]
+                src = "corner guess: measure the board's holes"
+            else:
+                continue
+            for px, py in pts:
+                standoffs.append({"for": iid, "base_center": [r(t + px), r(t + py), r(t)],
+                                  "outer_d": r(d + 3.5), "hole_d": r(d * 0.85),
+                                  "height": self.standoff, "source": src})
+        post_d = 7.0
+        posts = [{"base_center": [r(t + px), r(t + py), r(t)], "d": post_d, "screw_hole_d": 2.6,
+                  "height": r(H - 1.6)}
+                 for px in (post_d / 2, L - post_d / 2) for py in (post_d / 2, W - post_d / 2)]
+        vents = []
+        if self.vent_mm2:
+            n_slots = max(4, math.ceil(self.vent_mm2 / (2 * 30)))
+            vents = [{"wall": "left", "slots": n_slots, "slot_w": 2, "slot_h": 30, "pitch": 4,
+                      "first_slot_y": r(t + 6), "z_bottom": r(t + 3)},
+                     {"wall": "right", "slots": n_slots, "slot_w": 2, "slot_h": 30, "pitch": 4,
+                      "first_slot_y": r(t + 6), "z_bottom": r(t + H - 33)}]
+        parts = [{"id": iid, "footprint_origin": [r(t + x), r(t + y), r(t + self.standoff)],
+                  "size": [l, w, next(i for i in self.items if i["id"] == iid)["size"][2]]}
+                 for iid, (x, y, l, w) in self.positions.items()]
+        return {
+            "units": "mm",
+            "origin": "outer bottom-left-front corner; X length, Y front->back, Z up",
+            "box": {"outer": self.outer, "inner": self.inner, "wall": t, "floor": t,
+                    "body_height": r(H + t), "corner_radius": 2.0,
+                    "note": "outer height includes the lid plate; the open body is body_height"},
+            "lid": {"plate": [self.outer[0], self.outer[1], t], "lip_depth": 1.6,
+                    "lip_wall": 1.2, "fit_clearance": 0.3,
+                    "screw_holes": [{"center": [p["base_center"][0], p["base_center"][1]], "d": 3.4}
+                                    for p in posts]},
+            "corner_posts": posts, "standoffs": standoffs, "openings": openings,
+            "vents": vents, "parts": parts,
+            "print": {"process": self.process, "material": self.material,
+                      "fdm_clearance": 0.3, "orientation": "box opening up, lid flat"},
+        }
+
     def as_dict(self):
         return {"environment": self.env, "ip": self.ip, "process": self.process,
                 "material": self.material, "wall_mm": self.wall, "inner_mm": self.inner,
@@ -404,6 +500,7 @@ class Enclosure:
                 "rise_c": round(self.rise_c, 2), "vent_mm2": self.vent_mm2, "stock": self.stock,
                 "ok": not self.failed, "items": self.items,
                 "positions": {k: list(v) for k, v in self.positions.items()},
+                "geometry": self.geometry(),
                 "findings": [{"level": f.level, "area": f.area, "msg": f.msg} for f in self.findings]}
 
     # ------------------------------------------------------------------
@@ -540,6 +637,8 @@ def main(argv=None) -> int:
     ap.add_argument("--scad", metavar="FILE", help="write an OpenSCAD box + lid")
     ap.add_argument("--markdown", action="store_true")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--geometry", metavar="FILE",
+                    help="write tool-independent model data (see references/modelleme-kılavuzu.md)")
     ap.add_argument("--dims", action="store_true", help="list typical module sizes")
     try:
         a = ap.parse_args(argv)
@@ -565,6 +664,12 @@ def main(argv=None) -> int:
         print(enc.markdown())
     else:
         print(enc.text())
+    if a.geometry:
+        Path(a.geometry).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.geometry).write_text(json.dumps(enc.geometry(), indent=2, ensure_ascii=False) + "\n",
+                                    encoding="utf-8")
+        if not a.json:
+            print(f"wrote {a.geometry}")
     if a.scad:
         Path(a.scad).parent.mkdir(parents=True, exist_ok=True)
         Path(a.scad).write_text(enc.scad(), encoding="utf-8")

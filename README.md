@@ -36,7 +36,7 @@ The tools all read the same `bom.json`, so the pins in the wiring table, the Wok
 | `compatibility-check/scripts/check_parts.py` | Logic levels, power budget, buses, pins, libraries; writes the Parts/Compatibility/Wiring tables |
 | `circuit-simulation/scripts/sim_calc.py` | Divider, LED, LDO heat, battery life, RC, MOSFET, BJT, I2C pull-up checks with worst case |
 | `circuit-simulation/scripts/wokwi_project.py` | `diagram.json` + `wokwi.toml` from the checked BOM, with a coverage report |
-| `enclosure-design/scripts/enclosure.py` | Box size, heat rise and vents, sensor/radio/IP checks, parametric OpenSCAD box + lid |
+| `enclosure-design/scripts/enclosure.py` | Box size, heat rise and vents, sensor/radio/IP checks, parametric OpenSCAD box + lid, and `--geometry model.json` for modelling in any CAD/MCP tool (`references/modelleme-kılavuzu.md`) |
 
 `skills/maker-project-router/references/flow_rules.md` holds the rules every skill follows to
 keep the maker building: decide / assume / ask (at most 3 questions, each with a default), one

@@ -95,6 +95,39 @@ class TestEnclosure(unittest.TestCase):
         self.assertIsNotNone(e.stock)
         self.assertGreaterEqual(max(e.stock[:2]), max(e.inner[:2]))
 
+    def test_geometry_matches_layout(self):
+        e = run(EXAMPLE)
+        g = e.geometry()
+        self.assertEqual(g["units"], "mm")
+        self.assertEqual(g["box"]["inner"], e.inner)
+        types = [o["type"] for o in g["openings"]]
+        self.assertEqual(sorted(types), sorted(c["type"] for c in EXAMPLE["enclosure"]["connectors"]))
+        t = e.wall
+        oL, oW = e.outer[0], e.outer[1]
+        for o in g["openings"]:
+            x, y, z = o["center"]
+            self.assertTrue(0 <= x <= oL and 0 <= y <= oW, o)
+            if o["wall"] == "front":
+                self.assertEqual(y, 0.0)
+            if o["type"] == "usb":                      # at the board's short edge, left wall
+                bx, by, bl, bw = e.positions["board"]
+                self.assertEqual(o["axis"], "x")
+                self.assertAlmostEqual(y, t + by + bw / 2, places=1)
+        self.assertEqual(len(g["corner_posts"]), 4)
+        self.assertEqual(len(g["standoffs"]), 4)
+        lid = [o for o in g["openings"] if o["part"] == "lid"]
+        self.assertEqual([o["type"] for o in lid], ["oled_096"])
+
+    def test_geometry_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "bom.json"
+            f.write_text(json.dumps(EXAMPLE))
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = EN.main([str(f), "--geometry", str(Path(d) / "enc" / "model.json")])
+            self.assertEqual(code, 0)
+            g = json.loads((Path(d) / "enc" / "model.json").read_text(encoding="utf-8"))
+            self.assertIn("openings", g)
+
     def test_markdown(self):
         md = run(EXAMPLE).markdown()
         self.assertIn("## Enclosure", md)
