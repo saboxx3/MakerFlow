@@ -3,16 +3,17 @@
 Kept by the agent, readable by the maker. Every skill in the tree reads this file before
 asking the maker anything or starting a gate. Rules: the router's `references/flow_rules.md`.
 
-Phase: P0 Idea
+Phase: P0 Plan
 Stale: none
 Updated: <date>
 
 ## Checkpoints
 | Gate | Status | Evidence / date |
 |---|---|---|
-| P0 Requirements | todo | |
+| P0 Plan (requirements, constraints, risks, milestones) | todo | |
 | P1 Parts | todo | |
 | P2 Compatibility | todo | |
+| P2S Simulations | todo | |
 | P3 Wiring confirmed by maker | todo | |
 | P4 PU Power-up, board detected | todo | |
 | P4 0 Skeleton `[READY]` | todo | |
@@ -22,6 +23,8 @@ Updated: <date>
 | P4 4 Network | todo | |
 | P4 5 Logic | todo | |
 | P4 6 Soak / acceptance | todo | |
+| P5 Fit check, lid closed | todo | |
+| P5 Acceptance inside the enclosure | todo | |
 
 Status: `todo` · `in progress` · `pass` · `fail` · `n/a`.
 
@@ -33,8 +36,27 @@ Status: `todo` · `in progress` · `pass` · `fail` · `n/a`.
 
 ## Constraints
 - Power source: unknown
-- Budget / size / battery life: unknown
+- Battery life: n/a
+- Environment: indoor            <!-- indoor / outdoor_sheltered / outdoor / wet -->
+- Size / enclosure: unknown      <!-- max L×W×H mm, a box the maker owns, mounting -->
+- Budget: unknown
 - Network: none
+- Tools / skills: unknown        <!-- soldering, 3D printer, laser cutter, multimeter -->
+- Safety: none                   <!-- mains, Li-ion charging, heat, moving parts -->
+
+## Plan
+<!-- Milestones in build order. Each ends at a gate; buy only what that milestone needs. -->
+| # | Milestone | Ends at gate | Buy before it | Status |
+|---|---|---|---|---|
+| 1 | Plan, parts and simulations on paper | P2S | nothing | todo |
+| 2 | Breadboard prototype, firmware bring-up | P4 | board + parts for the riskiest requirement | todo |
+| 3 | Enclosure and final assembly | P5 | box material, glands, connectors | todo |
+
+## Risks
+<!-- What could make the project fail, and how it is checked before money or time is spent. -->
+| # | Risk | Kind | Check | Status |
+|---|---|---|---|---|
+| RS1 | | | | open |
 
 ## Parts
 <!-- Exact part numbers and module variants. Reason in a few words. -->
@@ -56,11 +78,25 @@ Power budget: sum of peak currents = ? mA, source can give ? mA → OK / ✗
 
 Wired and confirmed by maker: no
 
+## Simulations
+<!-- One row per required simulation (circuit-simulation skill). FAIL rows link a mismatch. -->
+| # | What | Tool / command | Pass criterion | Result | Status |
+|---|---|---|---|---|---|
+| S1 | | | | | todo |
+
 ## Firmware
 - Project folder / env:
 - Bring-up stage: see Checkpoints
 - Acceptance command:
 - Last acceptance result:
+
+## Enclosure
+<!-- enclosure-design skill; paste enclosure.py --markdown here. -->
+- Environment / IP: see Constraints
+- Inner / outer size: unknown
+
+Fit check with the lid closed: no
+Acceptance re-run inside the enclosure: no
 
 ## Assumptions
 <!-- Unconfirmed values chosen to keep moving. Confirm or replace at the next checkpoint. -->
@@ -79,7 +115,7 @@ Wired and confirmed by maker: no
 
 ### M1 — <short title>
 - **Severity:** HIGH / MED / LOW
-- **Kind:** part↔part / part↔board / part↔library / plan↔evidence / requirement↔physics / maker↔agent
+- **Kind:** part↔part / part↔board / part↔library / plan↔evidence / plan↔simulation / part↔enclosure / requirement↔physics / maker↔agent
 - **Found at:** gate <x>, <date>
 - **What disagrees:** <thing A says …> vs <thing B says …>
 - **Evidence:** <datasheet line, capture line, scan result, maker's observation>

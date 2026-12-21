@@ -1,0 +1,93 @@
+{
+  "board": "esp32dev",
+  "needs": [
+    "wifi"
+  ],
+  "power": {
+    "source": "adapter",
+    "max_ma": 2000
+  },
+  "parts": [
+    {
+      "part": "bme280",
+      "reason": "temp + humidity + pressure"
+    },
+    {
+      "part": "mpu6050",
+      "i2c_address": "0x69",
+      "reason": "tilt alarm; AD0 high, 0x68 is the RTC"
+    },
+    {
+      "part": "ds3231",
+      "reason": "time without network"
+    },
+    {
+      "part": "ssd1306",
+      "reason": "3.3 V display, no level shifter"
+    },
+    {
+      "part": "hc_sr04p",
+      "reason": "3.3 V ultrasonic, no divider"
+    },
+    {
+      "part": "relay_3v3_trigger",
+      "reason": "pump; switches from 3.3 V"
+    },
+    {
+      "part": "sg90",
+      "rail": "external",
+      "reason": "vent flap; own 5 V supply"
+    },
+    {
+      "part": "soil_capacitive",
+      "qty": 2,
+      "reason": "two pots"
+    }
+  ],
+  "enclosure": {
+    "environment": "outdoor_sheltered",
+    "process": "fdm",
+    "material": "PETG",
+    "ambient_max_c": 35,
+    "placement": {
+      "hc_sr04p": "window"
+    },
+    "extra": [
+      {
+        "id": "psu_5v",
+        "size_mm": [
+          45,
+          25,
+          20
+        ],
+        "heat_w": 0.3
+      }
+    ],
+    "connectors": [
+      {
+        "type": "gland_pg7",
+        "wall": "bottom"
+      },
+      {
+        "type": "gland_pg7",
+        "wall": "bottom"
+      },
+      {
+        "type": "usb",
+        "wall": "front"
+      },
+      {
+        "type": "oled_096",
+        "wall": "lid"
+      },
+      {
+        "type": "hc_sr04",
+        "wall": "front"
+      },
+      {
+        "type": "vent_membrane_m12",
+        "wall": "back"
+      }
+    ]
+  }
+}

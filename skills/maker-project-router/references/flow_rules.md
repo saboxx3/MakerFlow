@@ -4,8 +4,9 @@ Goal: keep the maker **building**, not reading or answering. The agent cannot se
 so it needs the maker's eyes and hands; spend them only where nothing else works, and always
 leave the maker with one clear thing to do next.
 
-These rules apply to every phase of the tree (P0 Idea → P1 Parts → P2 Compatibility → P3 Wiring →
-P4 Firmware & debug, see the router's `SKILL.md`). Skills in this repo link here instead of
+These rules apply to every phase of the tree (P0 Plan → P1 Parts → P2 Compatibility →
+P2S Simulations → P3 Wiring → P4 Firmware & debug → P5 Enclosure & assembly, see the router's
+`SKILL.md`). Skills in this repo link here instead of
 restating them. Everything the rules say to "log" goes into the project's `maker-project.md`
 (template: `assets/maker-project.template.md` of the router skill).
 
@@ -43,7 +44,7 @@ Log each one in the `Assumptions` table of `maker-project.md`.
 - Anything that can damage parts or the maker: voltage levels between parts, load current,
   mains voltage, batteries/LiPo charging, heat.
 - Irreversible or outside the bench: erase flash/NVS, eFuses, fuses/bootloader, OTA to a deployed
-  device, buying or substituting a part.
+  device, buying or substituting a part, printing or cutting the enclosure.
 - Credentials, server addresses, and anything that changes a requirement or its pass range.
 
 If an answer can be found by the agent (datasheet, pinout reference, build output, serial
@@ -99,12 +100,14 @@ Phase gates (router) come first; inside P4 the firmware bring-up has its own num
 
 | Gate | Passes when | Evidence |
 |---|---|---|
-| P0 Idea | Numbered requirements, each with a measurable check. | `Requirements` table. |
+| P0 Plan | Numbered requirements, each with a measurable check; power source and environment known or assumed; every risk has a check; milestones written. | `check_plan.py --gate P0` exit 0. |
 | P1 Parts | Every requirement covered by an exact part (model, variant, library). | `Parts` table, no `unknown` identities. |
 | P2 Compatibility | Every part checked against board and each other: logic voltage, supply current, interface/address, free pins, library for this core. No open `HIGH` mismatch. | `Compatibility` table + power budget, no open `HIGH` entry (§5). |
+| P2S Simulations | Every simulation the plan requires (dividers, switches, regulator heat, battery life, pull-ups, analog stages) passes, or is `n/a` with a reason. No open `HIGH` mismatch. | `Simulations` table, each row PASS with its result line. |
 | P3 Wiring | Wiring table checked against the pinout reference and **confirmed by the maker**. | Maker's "ok" on the table; `Wired and confirmed: yes`. |
 | P4 PU Power-up | Board alone (no loads) powered and detected. | Port listed by `list_boards.py`. |
 | P4 0–6 | Skeleton → bus check → each part → actuators → network → logic → soak. | Pass criteria per stage in `arduino-iot-debug` `references/project_development.md` §4. |
+| P5 Enclosure | Parts fit with the lid closed; the acceptance run passes again **inside** the closed box (sensor offset, RSSI, access). | `Fit check … yes`, `Acceptance re-run inside the enclosure: yes`, the run's result line. |
 
 Gate discipline:
 - **One new thing per gate.** If a gate fails, the cause is what that gate added (or its wiring).
@@ -112,8 +115,10 @@ Gate discipline:
 - **Save point on pass:** when the project is a git repo, suggest a commit
   (`gate 2: bme280 ok`) so the maker can roll back to known-good.
 - **Going back:** a failure that points at power, parts or wiring sends the project back to
-  P2 or P3 (router's "Walking back" table), not to more code changes. After 3 cycles without new information, stop and ask (§2).
-- **Resuming later:** read the `Checkpoints` table in `maker-project.md` first; continue from the last passed gate
+  P2 or P3 (router's "Walking back" table), not to more code changes. A bench measurement
+  that contradicts a simulation sends it to P2S with the measured value. After 3 cycles without new information, stop and ask (§2).
+- **Resuming later:** read the `Checkpoints` table in `maker-project.md` first (or run
+  `project-planning/scripts/check_plan.py maker-project.md`); continue from the last passed gate
   and re-run its check before adding anything.
 
 ## 5. Mismatches: detect, log, resolve
@@ -126,6 +131,8 @@ A **mismatch** is any place where two things the plan relies on disagree:
 | Part ↔ board | Servo stall current from the 5 V pin; input-only GPIO used as output; strapping pin used for a pulled-up part. |
 | Part ↔ library/core | Library needs ESP32 core 3.x, project is on 2.x; AVR-only library on RP2040. |
 | Plan ↔ evidence | Plan says BME280, chip id says BMP280; expected 0x3C, scan finds 0x3D. |
+| Plan ↔ simulation | Divider gives 3.7 V worst case; MOSFET not fully on at 3.3 V; battery lasts 70 of 365 days on paper. |
+| Part ↔ enclosure | Humidity sensor next to the regulator reads +6 °C; Wi-Fi in an aluminium box; USB port behind a wall. |
 | Requirement ↔ physics | 1-year battery with Wi-Fi every 10 s; 60 WS2812 at full white on USB power. |
 | Maker ↔ agent | Maker expects behaviour the requirements don't contain, or vice versa. |
 

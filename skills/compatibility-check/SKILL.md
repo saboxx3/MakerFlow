@@ -50,7 +50,8 @@ maker a fix they can act on, so they stay in flow instead of debugging the wrong
      the maker's answers go in Decisions so they are not asked again.
    - Remove fixed items from `Stale`. Open HIGH entries block the gate to wiring.
 7. **Tell the user** in a few lines: verdict, what changed and why, the shopping-list delta
-   (shifters, supplies, swapped parts), and the next step (wiring, Phase 3).
+   (shifters, supplies, swapped parts), and the next step: the required simulations (P2S,
+   `circuit-simulation`) when the plan lists any, otherwise wiring (P3).
 
 No project file and the user only asked a quick "will X work with Y"? Run the check, answer
 in two or three sentences with the fix, and skip the file.
