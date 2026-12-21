@@ -1,0 +1,15 @@
+{
+  "board": "esp32dev",
+  "needs": ["wifi"],
+  "power": {"source": "adapter", "max_ma": 2000},
+  "parts": [
+    {"part": "bme280", "reason": "temp + humidity + pressure"},
+    {"part": "mpu6050", "i2c_address": "0x69", "reason": "tilt alarm; AD0 high, 0x68 is the RTC"},
+    {"part": "ds3231", "reason": "time without network"},
+    {"part": "ssd1306", "reason": "3.3 V display, no level shifter"},
+    {"part": "hc_sr04p", "reason": "3.3 V ultrasonic, no divider"},
+    {"part": "relay_3v3_trigger", "reason": "pump; switches from 3.3 V"},
+    {"part": "sg90", "rail": "external", "reason": "vent flap; own 5 V supply"},
+    {"part": "soil_capacitive", "qty": 2, "reason": "two pots"}
+  ]
+}
